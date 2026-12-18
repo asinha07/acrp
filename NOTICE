@@ -1,0 +1,14 @@
+ACRP: Agentic Commerce Resolution Protocol
+Copyright 2026 Aman Sinha
+
+This product includes the ACRP specifications, JSON Schemas and reference
+implementation, licensed under the Apache License, Version 2.0 (see LICENSE).
+
+"ACRP" and "Agentic Commerce Resolution Protocol" are names used by
+Aman Sinha for this project. The Apache License does not grant permission to
+use these names, except as described in TRADEMARKS.md.
+
+Third-party components:
+- gopkg.in/yaml.v3 (MIT and Apache 2.0)
+- github.com/santhosh-tekuri/jsonschema/v6 (Apache 2.0)
+- github.com/yuin/goldmark (MIT), used only to build the website

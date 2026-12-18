@@ -83,4 +83,4 @@ See [ROADMAP.md](ROADMAP.md). Next up: aligning with UCP's 2026-08-25 order capa
 
 ## License
 
-Apache 2.0
+Code and specifications: Apache 2.0, see [LICENSE](LICENSE) and [NOTICE](NOTICE). The ACRP name and logo are covered by the [trademark policy](TRADEMARKS.md).

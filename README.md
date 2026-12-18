@@ -79,11 +79,7 @@ Go 1.22 or later.
 
 ## Roadmap
 
-1. Resolution spec, schemas and state machine (done)
-2. Reference merchant and scenarios (done)
-3. Substitution tolerance extension (done)
-4. Conformance suite and MCP server (done)
-5. Propose upstream to UCP, publish the specs and schemas at acrp.dev
+See [ROADMAP.md](ROADMAP.md). Next up: aligning with UCP's 2026-08-25 order capability, which now records refunds and returns as order adjustments.
 
 ## License
 

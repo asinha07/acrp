@@ -47,6 +47,7 @@ var pages = []page{
 	{"docs/mcp.md", "/docs/mcp/", "The MCP server", "Guide"},
 	{"docs/acp-mapping.md", "/docs/acp-mapping/", "Using ACRP with ACP", "Guide"},
 	{"docs/refmerchant-policy.md", "/docs/refmerchant-policy/", "Reference merchant policy", "Guide"},
+	{"ROADMAP.md", "/roadmap/", "Roadmap", "Guide"},
 }
 
 func main() {

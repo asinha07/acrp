@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roadmap · ACRP</title>
+<meta name="description" content="Roadmap, part of ACRP, the Agentic Commerce Resolution Protocol.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="doc">
+<header class="bar">
+  <div class="wrap bar-inner">
+    <a class="brand" href="/"><img src="/favicon.svg" alt="" width="24" height="24">ACRP</a>
+    <nav>
+      <a href="/2026-12-18/specification/resolution/">Resolution</a>
+      <a href="/2026-12-18/specification/substitution/">Substitution</a>
+      <a href="/docs/adopting/">Adopt</a>
+      <a href="/roadmap/">Roadmap</a>
+      <a class="gh" href="https://github.com/asinha07/acrp">GitHub</a>
+    </nav>
+  </div>
+</header>
+<div class="wrap doc-grid">
+  <aside class="side">
+    <p class="side-label">Specifications</p>
+    <ul><li><a href="/2026-12-18/specification/resolution/">Resolution capability</a></li><li><a href="/2026-12-18/specification/substitution/">Substitution tolerance extension</a></li></ul>
+    <p class="side-label">Guides</p>
+    <ul><li><a href="/docs/adopting/">Adopting ACRP</a></li><li><a href="/docs/conformance/">Conformance</a></li><li><a href="/docs/mcp/">The MCP server</a></li><li><a href="/docs/acp-mapping/">Using ACRP with ACP</a></li><li><a href="/docs/refmerchant-policy/">Reference merchant policy</a></li><li><a href="/roadmap/" aria-current="page">Roadmap</a></li></ul>
+    <p class="side-label">On this page</p>
+    <ul class="toc"><li><a href="#done-01-draft-december-2026">Done: 0.1 draft (December 2026)</a></li><li><a href="#02-align-with-ucp-2026-08-25-target-january-2027">0.2: Align with UCP 2026-08-25 (target: January 2027)</a></li><li><a href="#03-test-it-against-reality-target-february-to-march-2027">0.3: Test it against reality (target: February to March 2027)</a></li><li><a href="#04-a-second-implementation-target-q2-2027">0.4: A second implementation (target: Q2 2027)</a></li><li><a href="#05-upstream-target-mid-2027">0.5: Upstream (target: mid 2027)</a></li><li><a href="#10-stable">1.0: Stable</a></li><li><a href="#later-if-theres-demand">Later, if there&#39;s demand</a></li></ul>
+  </aside>
+  <main class="prose">
+    <p class="kicker">Guide</p>
+    <h1>Roadmap</h1>
+    <p>ACRP is a draft, maintained part-time. Dates are targets, not promises. The order of the stages matters more than the dates: each one is meant to be useful on its own.</p>
+<p>Progress is tracked in <a href="https://github.com/asinha07/acrp/issues">GitHub issues</a>. Feedback on any stage is welcome.</p>
+<h2 id="done-01-draft-december-2026">Done: 0.1 draft (December 2026)</h2>
+<ul>
+<li>Resolution capability and substitution tolerance extension, with JSON Schemas</li>
+<li>Authorisation through UCP identity linking, RFC 9421 signed webhooks, sandbox contract</li>
+<li>Go state machine, tolerance checker, signing library and client</li>
+<li>Reference merchant with a perishable-grocery policy</li>
+<li>Conformance suite with 20 checks, which the reference merchant passes</li>
+<li>MCP server with nine buyer tools</li>
+<li>21 end-to-end scenarios, CI on every push</li>
+<li>Specs, schemas and guides published at <a href="https://acrp.dev">acrp.dev</a></li>
+</ul>
+<h2 id="02-align-with-ucp-2026-08-25-target-january-2027">0.2: Align with UCP 2026-08-25 (target: January 2027)</h2>
+<p>UCP's 2026-08-25 order capability records post-purchase history as <code>adjustments</code> (refund, return, credit, price adjustment, dispute, cancellation) and reserves the <code>dev.ucp.shopping.order:manage</code> scope for cancellations and returns, but defines no operation that starts one. ACRP should fill that gap without duplicating what UCP now has.</p>
+<ul>
+<li><input disabled="" type="checkbox"> Depend on <code>dev.ucp.shopping.order</code> 2026-08-25 instead of 2026-04-08</li>
+<li><input disabled="" type="checkbox"> Every settlement adds an order <code>adjustments</code> entry, and the case and the adjustment reference each other</li>
+<li><input disabled="" type="checkbox"> Decide on scopes: use <code>dev.ucp.shopping.order:manage</code> for buyer actions, or keep ACRP's own scopes and explain why</li>
+<li><input disabled="" type="checkbox"> Add cancellation before dispatch as a case type, since UCP's scope names it</li>
+<li><input disabled="" type="checkbox"> Settle open question 1: a root capability, or an extension of <code>order</code></li>
+<li><input disabled="" type="checkbox"> Take in feedback from the UCP discussion</li>
+</ul>
+<h2 id="03-test-it-against-reality-target-february-to-march-2027">0.3: Test it against reality (target: February to March 2027)</h2>
+<ul>
+<li><input disabled="" type="checkbox"> Replace the reference policy's placeholder numbers with real, generic perishable rules</li>
+<li><input disabled="" type="checkbox"> Replay a set of anonymised real complaints to check that the reason codes and states cover them</li>
+<li><input disabled="" type="checkbox"> Review the UCP Food checkout draft and line substitution tolerance up with it</li>
+<li><input disabled="" type="checkbox"> Guest buyers: a way to prove ownership of an order without identity linking</li>
+<li><input disabled="" type="checkbox"> Reference merchant: persistent storage, webhook retries with backoff, delivery per buyer</li>
+<li><input disabled="" type="checkbox"> Tag a release so <code>go install ...@v0.3.0</code> works, and publish <code>acrp-mcp</code> to the MCP registry</li>
+</ul>
+<h2 id="04-a-second-implementation-target-q2-2027">0.4: A second implementation (target: Q2 2027)</h2>
+<p>A standard is only proven when two independent implementations work together.</p>
+<ul>
+<li><input disabled="" type="checkbox"> A second implementation in another stack, such as Java Spring Boot or Node, written from the spec and schemas alone</li>
+<li><input disabled="" type="checkbox"> It passes the conformance suite, and the Go MCP server resolves a case against it</li>
+<li><input disabled="" type="checkbox"> Gaps found on the way go back into the spec</li>
+<li><input disabled="" type="checkbox"> An adapter pattern for businesses that keep their existing returns system</li>
+</ul>
+<h2 id="05-upstream-target-mid-2027">0.5: Upstream (target: mid 2027)</h2>
+<ul>
+<li><input disabled="" type="checkbox"> Propose the resolution capability to UCP through its enhancement process, under whatever namespace the maintainers prefer</li>
+<li><input disabled="" type="checkbox"> Propose the sandbox contract as a general UCP testing convention</li>
+<li><input disabled="" type="checkbox"> Raise substitution limits on line items and a pointer to post-purchase resolution as ACP issues</li>
+</ul>
+<h2 id="10-stable">1.0: Stable</h2>
+<ul>
+<li><input disabled="" type="checkbox"> At least two independent implementations pass conformance</li>
+<li><input disabled="" type="checkbox"> Security review of authorisation, evidence handling and webhook signing</li>
+<li><input disabled="" type="checkbox"> Spec versioning and deprecation policy</li>
+<li><input disabled="" type="checkbox"> Stable Go module API</li>
+</ul>
+<h2 id="later-if-theres-demand">Later, if there's demand</h2>
+<ul>
+<li><input disabled="" type="checkbox"> A binding for UPI-based agent payments once NPCI publishes its agent protocol</li>
+<li><input disabled="" type="checkbox"> Disputes that reach card networks: evidence export in the format issuers expect</li>
+<li><input disabled="" type="checkbox"> Live substitution approval, where the business proposes a swap and waits briefly for the agent</li>
+</ul>
+
+    <p class="edit"><a href="https://github.com/asinha07/acrp/blob/main/ROADMAP.md">View or propose changes on GitHub</a></p>
+  </main>
+</div>
+<footer class="foot">
+  <div class="wrap">ACRP is an open draft, licensed Apache 2.0. Not affiliated with UCP, ACP or their maintainers.</div>
+</footer>
+</body>
+</html>

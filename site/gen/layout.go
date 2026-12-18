@@ -21,6 +21,7 @@ const layout = `<!doctype html>
       <a href="/{{.Version}}/specification/resolution/">Resolution</a>
       <a href="/{{.Version}}/specification/substitution/">Substitution</a>
       <a href="/docs/adopting/">Adopt</a>
+      <a href="/roadmap/">Roadmap</a>
       <a class="gh" href="https://github.com/asinha07/acrp">GitHub</a>
     </nav>
   </div>

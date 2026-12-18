@@ -1,4 +1,4 @@
-.PHONY: test conform build
+.PHONY: test conform build site
 
 test:
 	go vet ./...
@@ -13,3 +13,7 @@ conform: build
 	sleep 1; \
 	./bin/acrp-conform -base http://127.0.0.1:18080 -webhook-listen 127.0.0.1:19099 -webhook-url http://127.0.0.1:19099/acrp; \
 	status=$$?; kill `cat .refmerchant.pid`; rm -f .refmerchant.pid; exit $$status
+
+# Rebuild the acrp.dev site into site/public from the specs and docs.
+site:
+	cd site/gen && go run . ../..

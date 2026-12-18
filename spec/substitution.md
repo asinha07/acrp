@@ -1,10 +1,10 @@
 # ACRP substitution tolerance extension
 
-**Status:** Draft 0.1, not yet proposed upstream
-**Extension name:** `dev.acrp.shopping.substitution`
-**Version:** `2026-12-18`
-**Extends:** `dev.ucp.shopping.cart`, `dev.ucp.shopping.checkout`, `dev.ucp.shopping.order`
-**License:** Apache 2.0
+- **Status:** Draft 0.1, not yet proposed upstream
+- **Extension name:** `dev.acrp.shopping.substitution`
+- **Version:** `2026-12-18`
+- **Extends:** `dev.ucp.shopping.cart`, `dev.ucp.shopping.checkout`, `dev.ucp.shopping.order`
+- **License:** Apache 2.0
 
 The key words MUST, MUST NOT, SHOULD and MAY are used as described in RFC 2119.
 

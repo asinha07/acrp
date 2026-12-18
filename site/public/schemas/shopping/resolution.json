@@ -1,0 +1,411 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://acrp.dev/2026-12-18/schemas/shopping/resolution.json",
+  "title": "Resolution",
+  "description": "A post-purchase case between a buyer agent and a business. Draft 0.1.",
+  "type": "object",
+  "required": [
+    "id",
+    "order_id",
+    "state",
+    "reason_code",
+    "lines",
+    "currency",
+    "created_at",
+    "updated_at"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "order_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "state": {
+      "$ref": "#/$defs/state"
+    },
+    "reason_code": {
+      "$ref": "#/$defs/reason_code"
+    },
+    "requested_outcome": {
+      "$ref": "#/$defs/outcome"
+    },
+    "lines": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/line"
+      }
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/evidence"
+      }
+    },
+    "mandate_ref": {
+      "type": "string",
+      "description": "Pointer to the user's purchase intent record, such as an AP2 mandate."
+    },
+    "offer": {
+      "$ref": "#/$defs/offer"
+    },
+    "counter": {
+      "$ref": "#/$defs/counter"
+    },
+    "counter_rounds": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "settlement": {
+      "$ref": "#/$defs/settlement"
+    },
+    "note": {
+      "type": "string"
+    },
+    "deadline_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/event"
+      }
+    }
+  },
+  "$defs": {
+    "state": {
+      "enum": [
+        "requested",
+        "info_needed",
+        "offered",
+        "countered",
+        "accepted",
+        "fulfilling",
+        "settled",
+        "rejected",
+        "withdrawn",
+        "expired",
+        "escalated_to_human"
+      ]
+    },
+    "reason_code": {
+      "enum": [
+        "missing_item",
+        "wrong_item",
+        "damaged",
+        "quality_issue",
+        "weight_short",
+        "late_delivery",
+        "not_delivered",
+        "changed_mind",
+        "substitution_out_of_tolerance"
+      ]
+    },
+    "outcome": {
+      "enum": [
+        "refund_full",
+        "refund_partial",
+        "replacement",
+        "store_credit"
+      ]
+    },
+    "line": {
+      "type": "object",
+      "required": [
+        "line_id",
+        "quantity"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "line_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "required": [
+        "type",
+        "uri",
+        "sha256",
+        "captured_at"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "photo",
+            "weight_reading",
+            "delivery_proof",
+            "chat_log",
+            "other"
+          ]
+        },
+        "uri": {
+          "type": "string",
+          "format": "uri"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "captured_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "description": {
+          "type": "string"
+        },
+        "measurement": {
+          "$ref": "#/$defs/measurement"
+        }
+      }
+    },
+    "offer": {
+      "type": "object",
+      "required": [
+        "offer_id",
+        "outcome",
+        "lines",
+        "expires_at"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "offer_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "outcome": {
+          "$ref": "#/$defs/outcome"
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Minor units."
+        },
+        "lines": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/line"
+          }
+        },
+        "pickup_required": {
+          "type": "boolean",
+          "default": false
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "counter": {
+      "type": "object",
+      "required": [
+        "offer_id",
+        "outcome"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "offer_id": {
+          "type": "string",
+          "description": "The offer being countered."
+        },
+        "outcome": {
+          "$ref": "#/$defs/outcome"
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "settlement": {
+      "type": "object",
+      "required": [
+        "outcome",
+        "amount",
+        "settled_at"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "outcome": {
+          "$ref": "#/$defs/outcome"
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "psp_reference": {
+          "type": "string"
+        },
+        "credit_reference": {
+          "type": "string"
+        },
+        "shipment_reference": {
+          "type": "string"
+        },
+        "settled_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "outcome": {
+                "enum": [
+                  "refund_full",
+                  "refund_partial"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "psp_reference"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "outcome": {
+                "const": "store_credit"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "credit_reference"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "outcome": {
+                "const": "replacement"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "shipment_reference"
+            ]
+          }
+        }
+      ]
+    },
+    "event": {
+      "type": "object",
+      "required": [
+        "action",
+        "actor",
+        "from",
+        "to",
+        "at"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "enum": [
+            "open",
+            "add_evidence",
+            "request_info",
+            "offer",
+            "reject",
+            "accept",
+            "counter",
+            "withdraw",
+            "begin_fulfilment",
+            "settle",
+            "escalate",
+            "expire"
+          ]
+        },
+        "actor": {
+          "enum": [
+            "buyer_agent",
+            "business",
+            "clock"
+          ]
+        },
+        "from": {
+          "type": "string",
+          "description": "Previous state, empty for open."
+        },
+        "to": {
+          "$ref": "#/$defs/state"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "measurement": {
+      "type": "object",
+      "required": [
+        "value",
+        "unit"
+      ],
+      "additionalProperties": false,
+      "description": "A machine-readable reading, such as the weight shown on a scale.",
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "unit": {
+          "enum": [
+            "g",
+            "kg",
+            "ml",
+            "l",
+            "count",
+            "minutes"
+          ]
+        },
+        "declared_value": {
+          "type": "number",
+          "minimum": 0,
+          "description": "What the business promised, in the same unit, when the buyer agent knows it."
+        }
+      }
+    }
+  }
+}

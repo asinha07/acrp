@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The MCP server · ACRP</title>
+<meta name="description" content="The MCP server, part of ACRP, the Agentic Commerce Resolution Protocol.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="doc">
+<header class="bar">
+  <div class="wrap bar-inner">
+    <a class="brand" href="/"><img src="/favicon.svg" alt="" width="24" height="24">ACRP</a>
+    <nav>
+      <a href="/2026-12-18/specification/resolution/">Resolution</a>
+      <a href="/2026-12-18/specification/substitution/">Substitution</a>
+      <a href="/docs/adopting/">Adopt</a>
+      <a class="gh" href="https://github.com/asinha07/acrp">GitHub</a>
+    </nav>
+  </div>
+</header>
+<div class="wrap doc-grid">
+  <aside class="side">
+    <p class="side-label">Specifications</p>
+    <ul><li><a href="/2026-12-18/specification/resolution/">Resolution capability</a></li><li><a href="/2026-12-18/specification/substitution/">Substitution tolerance extension</a></li></ul>
+    <p class="side-label">Guides</p>
+    <ul><li><a href="/docs/adopting/">Adopting ACRP</a></li><li><a href="/docs/conformance/">Conformance</a></li><li><a href="/docs/mcp/" aria-current="page">The MCP server</a></li><li><a href="/docs/acp-mapping/">Using ACRP with ACP</a></li><li><a href="/docs/refmerchant-policy/">Reference merchant policy</a></li></ul>
+    <p class="side-label">On this page</p>
+    <ul class="toc"><li><a href="#install">Install</a></li><li><a href="#configure">Configure</a></li><li><a href="#tools">Tools</a></li><li><a href="#a-demo-conversation">A demo conversation</a></li><li><a href="#protocol-support">Protocol support</a></li></ul>
+  </aside>
+  <main class="prose">
+    <p class="kicker">Guide</p>
+    <h1>The MCP server</h1>
+    <p><code>acrp-mcp</code> gives any MCP client, such as Claude Desktop, Claude Code or another agent, nine tools for resolving problems with a delivered order. It talks to one merchant on behalf of one buyer, over stdio.</p>
+<h2 id="install">Install</h2>
+<pre><code>go install github.com/asinha07/acrp/cmd/acrp-mcp@latest
+</code></pre>
+<p>Or build from this repo with <code>make build</code> and use <code>bin/acrp-mcp</code>.</p>
+<h2 id="configure">Configure</h2>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Flag</th>
+<th>Environment variable</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Merchant base URL</td>
+<td><code>-merchant</code></td>
+<td><code>ACRP_MERCHANT_URL</code></td>
+</tr>
+<tr>
+<td>Buyer bearer token</td>
+<td><code>-token</code></td>
+<td><code>ACRP_TOKEN</code></td>
+</tr>
+</tbody>
+</table>
+<p>For Claude Desktop, add this to <code>claude_desktop_config.json</code>, using the reference merchant's sandbox:</p>
+<pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;acrp&quot;: {
+      &quot;command&quot;: &quot;/path/to/acrp-mcp&quot;,
+      &quot;env&quot;: {
+        &quot;ACRP_MERCHANT_URL&quot;: &quot;http://localhost:8080&quot;,
+        &quot;ACRP_TOKEN&quot;: &quot;test_buyer_alice&quot;
+      }
+    }
+  }
+}
+</code></pre>
+<p>Start the merchant first with <code>refmerchant -sandbox -addr :8080</code>.</p>
+<h2 id="tools">Tools</h2>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Does</th>
+<th>Changes anything</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>acrp_merchant_info</code></td>
+<td>Reads the merchant's reasons, outcomes, window and deadlines</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>acrp_check_order</code></td>
+<td>Reads an order and checks its substitutions against the user's limits</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>resolution_open</code></td>
+<td>Opens a case</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>resolution_get</code></td>
+<td>Reads a case</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>resolution_add_evidence</code></td>
+<td>Sends evidence</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>resolution_accept</code></td>
+<td>Accepts the current offer</td>
+<td>Yes, ends the negotiation</td>
+</tr>
+<tr>
+<td><code>resolution_counter</code></td>
+<td>Proposes another outcome</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>resolution_withdraw</code></td>
+<td>Drops the case</td>
+<td>Yes, can't be undone</td>
+</tr>
+<tr>
+<td><code>resolution_escalate</code></td>
+<td>Hands the case to a person</td>
+<td>Yes, can't be undone</td>
+</tr>
+</tbody>
+</table>
+<p>The tool annotations mark which ones are read-only and which are destructive. The server's instructions and the tool descriptions tell the model to get the user's explicit agreement before accepting, countering, withdrawing or escalating. A client that asks for approval on destructive tools will prompt for those.</p>
+<p>Every result carries a short summary in plain words and the full case as structured content. Merchant refusals come back as tool errors with a hint the model can act on, such as &quot;No counters left. The user can accept the current offer, withdraw, or escalate to a person.&quot;</p>
+<h2 id="a-demo-conversation">A demo conversation</h2>
+<p>With the sandbox running, ask Claude:</p>
+<blockquote>
+<p>My grocery order ord_subst came with different prawns than I ordered. Can you sort it out?</p>
+</blockquote>
+<p>Claude should call <code>acrp_check_order</code>, find that line l2 was swapped for an unapproved brand, ask whether to open a case, open it, relay the full refund offer of INR 350.00, and accept only once you say yes.</p>
+<h2 id="protocol-support">Protocol support</h2>
+<p>The server speaks MCP revisions 2025-11-25, 2025-06-18, 2025-03-26 and 2024-11-05, answering with the client's revision when it knows it. It implements <code>initialize</code>, <code>ping</code>, <code>tools/list</code> and <code>tools/call</code>.</p>
+
+    <p class="edit"><a href="https://github.com/asinha07/acrp/blob/main/docs/mcp.md">View or propose changes on GitHub</a></p>
+  </main>
+</div>
+<footer class="foot">
+  <div class="wrap">ACRP is an open draft, licensed Apache 2.0. Not affiliated with UCP, ACP or their maintainers.</div>
+</footer>
+</body>
+</html>

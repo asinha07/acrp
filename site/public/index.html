@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ACRP: the Agentic Commerce Resolution Protocol</title>
+<meta name="description" content="An open protocol for what happens after an AI agent buys something: refunds, replacements and substitutions, settled between the buyer's agent and the business.">
+<link rel="canonical" href="https://acrp.dev/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta property="og:title" content="ACRP: the Agentic Commerce Resolution Protocol">
+<meta property="og:description" content="An open protocol for refunds, replacements and substitutions between a buyer's AI agent and the business.">
+<meta property="og:url" content="https://acrp.dev/">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#F5F2EA">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="bar">
+  <div class="wrap bar-inner">
+    <a class="brand" href="/"><img src="/favicon.svg" alt="" width="24" height="24">ACRP</a>
+    <nav>
+      <a href="/2026-12-18/specification/resolution/">Resolution</a>
+      <a href="/2026-12-18/specification/substitution/">Substitution</a>
+      <a href="/docs/adopting/">Adopt</a>
+      <a class="gh" href="https://github.com/asinha07/acrp">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <div>
+      <p class="eyebrow">Agentic Commerce Resolution Protocol · draft 0.1</p>
+      <h1>When an agent's order goes wrong, this is how it gets put right.</h1>
+      <p class="lede">Agents can now find, buy and pay. ACRP covers the part after delivery: the short pack, the wrong brand, the missed slot. The buyer's agent opens a case, the business makes an offer, and both sides settle it under the same rules.</p>
+      <div class="cta">
+        <a class="btn primary" href="/2026-12-18/specification/resolution/">Read the spec</a>
+        <a class="btn" href="https://github.com/asinha07/acrp">Get the code</a>
+      </div>
+    </div>
+    <div class="case" aria-label="An example resolution case">
+      <div class="row"><span class="who">agent</span><span>opens <b>weight_short</b> on ord_weight · l1<br>scale reading 430 g of 500 g</span></div>
+      <div class="row"><span class="who">merchant</span><span>offers refund_partial ₹42.00 <span class="st">offered</span><br>“Refund of ₹42.00 for a 14% shortfall.”</span></div>
+      <div class="row"><span class="who">user</span><span>“Yes, take it.”</span></div>
+      <div class="row"><span class="who">agent</span><span>accepts off_1 <span class="st">accepted</span></span></div>
+      <div class="row"><span class="who">merchant</span><span>refund rfnd_res_1 <span class="st clay">settled</span></span></div>
+    </div>
+  </div>
+
+  <section class="band">
+    <div class="wrap">
+      <h2>Checkout got its standards. The afterwards still runs on support tickets.</h2>
+      <p>UCP and ACP give agents a common way to discover products and complete a purchase. Once the order arrives, an agent can watch it ship and deliver, but it has no standard way to say that two of three packs are missing, get an offer back, push back once, and see the refund land. ACRP adds that conversation, plus a way for users to approve substitutions before the order is packed.</p>
+      <div class="cards">
+        <div class="card">
+          <p class="name">dev.acrp.shopping.resolution</p>
+          <h3>Resolution</h3>
+          <p>A case between the buyer's agent and the business: refunds, replacements, store credit, counters, deadlines on every step, and escalation to a person. Signed webhooks and scoped access come from UCP.</p>
+          <a href="/2026-12-18/specification/resolution/">Read the resolution spec</a>
+        </div>
+        <div class="card">
+          <p class="name">dev.acrp.shopping.substitution</p>
+          <h3>Substitution tolerance</h3>
+          <p>The user approves alternates, a price limit, a weight band and a quantity floor at checkout. The business reports what it actually sent, and anything outside those limits becomes a resolution case.</p>
+          <a href="/2026-12-18/specification/substitution/">Read the substitution spec</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <h2>One case, every step on a clock.</h2>
+      <p>The business answers within its stated time or the case goes to a person. The buyer's agent answers within its time or the case expires. Money never moves through ACRP: a settlement points at the refund in the business's own payment provider, or at the replacement shipment.</p>
+      <div class="flow" aria-label="Case states">
+        <span>requested</span><i>→</i><span>offered</span><i>→</i><span>accepted</span><i>→</i><span>fulfilling</span><i>→</i><span class="end">settled</span>
+      </div>
+      <div class="flow" aria-label="Loops and exits">
+        <span>info_needed</span><i>↺</i><span>countered</span><i>·</i><span>rejected</span><span>withdrawn</span><span>expired</span><span>escalated_to_human</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <h2>Run it in two minutes.</h2>
+      <p>The repo ships a reference merchant with perishable-grocery orders, a conformance suite and an MCP server. You need Go 1.22 or later.</p>
+      <div class="steps">
+        <div><div><p>Start the reference merchant as a sandbox.</p><pre><code>git clone https://github.com/asinha07/acrp && cd acrp
+go run ./cmd/refmerchant -sandbox -addr :8080</code></pre></div></div>
+        <div><div><p>Check it against all 20 conformance rules, signed webhooks included.</p><pre><code>go run ./cmd/acrp-conform -base http://localhost:8080 \
+  -webhook-listen :9099 -webhook-url http://localhost:9099/acrp</code></pre></div></div>
+        <div><div><p>Give Claude the nine buyer tools and ask it to sort out a bad order.</p><pre><code>go install github.com/asinha07/acrp/cmd/acrp-mcp@latest
+# then add acrp-mcp to your MCP client with
+# ACRP_MERCHANT_URL=http://localhost:8080 ACRP_TOKEN=test_buyer_alice</code></pre></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <h2>Built to be adopted, and checked.</h2>
+      <div class="cards">
+        <div class="card"><h3>Conformance suite</h3><p>Twenty checks every implementation must pass, driven through a standard sandbox, so results don't depend on anyone's refund policy.</p><a href="/docs/conformance/">How conformance works</a></div>
+        <div class="card"><h3>MCP server</h3><p>Nine tools for any MCP client. Accepting, countering and withdrawing are marked as consequential and wait for the user's go-ahead.</p><a href="/docs/mcp/">Set up the MCP server</a></div>
+        <div class="card"><h3>For businesses</h3><p>Import the Go state machine, build from the JSON Schemas in any language, or put an adapter in front of your existing returns system.</p><a href="/docs/adopting/">Adopting ACRP</a></div>
+        <div class="card"><h3>Works with ACP</h3><p>Written as a UCP capability and extension, and usable next to an ACP checkout without changes to it.</p><a href="/docs/acp-mapping/">Using ACRP with ACP</a></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <h2>An open draft. Bring your hardest cases.</h2>
+      <p>ACRP is version 0.1 and hasn't been adopted by any standard yet. The most useful feedback is a real case it handles badly, from any kind of merchant. Open an issue, or propose a change with a scenario that shows it.</p>
+      <div class="cta" style="margin-top:24px">
+        <a class="btn primary" href="https://github.com/asinha07/acrp/issues">Open an issue</a>
+        <a class="btn" href="https://github.com/asinha07/acrp/blob/main/CONTRIBUTING.md">How to contribute</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">ACRP is an open draft, licensed Apache 2.0. Not affiliated with UCP, ACP or their maintainers. Schemas: <a href="/2026-12-18/schemas/shopping/resolution.json">resolution.json</a> · <a href="/2026-12-18/schemas/shopping/substitution.json">substitution.json</a></div>
+</footer>
+</body>
+</html>

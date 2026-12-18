@@ -11,7 +11,7 @@ ACRP never moves money. A settlement points at the refund in the business's paym
 
 ## Status
 
-Draft 0.1, namespace `dev.acrp` (acrp.dev). Not yet proposed upstream. Everything below runs and is tested.
+Draft 0.1, namespace `dev.acrp`. The specs and schemas are published at [acrp.dev](https://acrp.dev). Not yet proposed upstream. Everything below runs and is tested.
 
 ## What's here
 

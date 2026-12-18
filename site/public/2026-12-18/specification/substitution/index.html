@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Substitution tolerance extension · ACRP</title>
+<meta name="description" content="Substitution tolerance extension, part of ACRP, the Agentic Commerce Resolution Protocol.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="doc">
+<header class="bar">
+  <div class="wrap bar-inner">
+    <a class="brand" href="/"><img src="/favicon.svg" alt="" width="24" height="24">ACRP</a>
+    <nav>
+      <a href="/2026-12-18/specification/resolution/">Resolution</a>
+      <a href="/2026-12-18/specification/substitution/">Substitution</a>
+      <a href="/docs/adopting/">Adopt</a>
+      <a class="gh" href="https://github.com/asinha07/acrp">GitHub</a>
+    </nav>
+  </div>
+</header>
+<div class="wrap doc-grid">
+  <aside class="side">
+    <p class="side-label">Specifications</p>
+    <ul><li><a href="/2026-12-18/specification/resolution/">Resolution capability</a></li><li><a href="/2026-12-18/specification/substitution/" aria-current="page">Substitution tolerance extension</a></li></ul>
+    <p class="side-label">Guides</p>
+    <ul><li><a href="/docs/adopting/">Adopting ACRP</a></li><li><a href="/docs/conformance/">Conformance</a></li><li><a href="/docs/mcp/">The MCP server</a></li><li><a href="/docs/acp-mapping/">Using ACRP with ACP</a></li><li><a href="/docs/refmerchant-policy/">Reference merchant policy</a></li></ul>
+    <p class="side-label">On this page</p>
+    <ul class="toc"><li><a href="#1-purpose">1. Purpose</a></li><li><a href="#2-where-the-fields-go">2. Where the fields go</a></li><li><a href="#3-line-tolerance">3. Line tolerance</a></li><li><a href="#4-order-policy">4. Order policy</a></li><li><a href="#5-substitution-report">5. Substitution report</a></li><li><a href="#6-checking-a-report">6. Checking a report</a></li><li><a href="#7-example">7. Example</a></li><li><a href="#8-open-questions">8. Open questions</a></li></ul>
+  </aside>
+  <main class="prose">
+    <p class="kicker">Specification · version 2026-12-18 · draft</p>
+    <h1>Substitution tolerance extension</h1>
+    <ul>
+<li><strong>Status:</strong> Draft 0.1, not yet proposed upstream</li>
+<li><strong>Extension name:</strong> <code>dev.acrp.shopping.substitution</code></li>
+<li><strong>Version:</strong> <code>2026-12-18</code></li>
+<li><strong>Extends:</strong> <code>dev.ucp.shopping.cart</code>, <code>dev.ucp.shopping.checkout</code>, <code>dev.ucp.shopping.order</code></li>
+<li><strong>License:</strong> Apache 2.0</li>
+</ul>
+<p>The key words MUST, MUST NOT, SHOULD and MAY are used as described in RFC 2119.</p>
+<h2 id="1-purpose">1. Purpose</h2>
+<p>Groceries and other perishables are often filled with what's in stock on the day. Today an agent either approves an exact cart, which then gets changed without asking, or the user is pinged again at packing time. This extension lets the user approve a range of outcomes up front. The business fills inside that range, reports what it actually sent, and the buyer agent checks the report.</p>
+<p>When the report shows a line outside the range, the buyer agent opens an ACRP resolution with reason <code>substitution_out_of_tolerance</code>. That is the link between the two specs.</p>
+<h2 id="2-where-the-fields-go">2. Where the fields go</h2>
+<table>
+<thead>
+<tr>
+<th>Parent capability</th>
+<th>Field added</th>
+<th>Set by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>cart, checkout</td>
+<td><code>substitution_tolerance</code> on each line, and <code>substitution_policy</code> on the cart or checkout</td>
+<td>Platform, from the user's choices</td>
+</tr>
+<tr>
+<td>order</td>
+<td><code>substitution_report</code> on the order</td>
+<td>Business, once the order is packed</td>
+</tr>
+</tbody>
+</table>
+<p>The tolerance in force is the one on the completed checkout. It SHOULD be included in whatever record the user signed for the purchase (an AP2 mandate or similar), so the business can prove later that a substitution was approved.</p>
+<h2 id="3-line-tolerance">3. Line tolerance</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Meaning</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>alternates</code></td>
+<td>array of SKU strings, best first</td>
+<td>Products the user accepts in place of this one</td>
+<td>none, so no substitution</td>
+</tr>
+<tr>
+<td><code>max_price_delta</code></td>
+<td>integer, minor units per unit</td>
+<td>The most extra the user will pay per unit for an alternate</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>weight_band</code></td>
+<td><code>{ &quot;min_pct&quot;: -5, &quot;max_pct&quot;: 10 }</code></td>
+<td>Accepted delivered weight against declared weight, for variable-weight items</td>
+<td>no check</td>
+</tr>
+<tr>
+<td><code>qty_floor</code></td>
+<td>integer</td>
+<td>The fewest units the user still wants</td>
+<td>the ordered quantity</td>
+</tr>
+<tr>
+<td><code>brand_lock</code></td>
+<td>boolean</td>
+<td>Whether an alternate must be the same brand</td>
+<td>false</td>
+</tr>
+<tr>
+<td><code>on_unavailable</code></td>
+<td><code>drop_line</code>, <code>cancel_order</code> or <code>ask_user</code></td>
+<td>What to do when nothing acceptable is in stock</td>
+<td><code>ask_user</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-order-policy">4. Order policy</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>latest_slot_end</code></td>
+<td>RFC 3339 time</td>
+<td>The latest delivery slot the user accepts if the order is rescheduled</td>
+</tr>
+<tr>
+<td><code>max_order_total</code></td>
+<td>integer, minor units</td>
+<td>Cap on the final charged total after substitutions</td>
+</tr>
+<tr>
+<td><code>max_substituted_lines</code></td>
+<td>integer</td>
+<td>The most lines that may be substituted before the user must be asked</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-substitution-report">5. Substitution report</h2>
+<p>The business adds a report to the order once it's packed. For each line:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>line_id</code></td>
+<td>The ordered line</td>
+</tr>
+<tr>
+<td><code>status</code></td>
+<td><code>fulfilled</code>, <code>substituted</code>, <code>partial</code> or <code>dropped</code></td>
+</tr>
+<tr>
+<td><code>sku</code>, <code>brand</code></td>
+<td>What was actually sent</td>
+</tr>
+<tr>
+<td><code>quantity</code></td>
+<td>Units sent</td>
+</tr>
+<tr>
+<td><code>grams</code></td>
+<td>Total delivered weight, for variable-weight items</td>
+</tr>
+<tr>
+<td><code>unit_price</code></td>
+<td>Price charged per unit, in minor units</td>
+</tr>
+<tr>
+<td><code>rule</code></td>
+<td>Free text naming the tolerance rule the business relied on</td>
+</tr>
+</tbody>
+</table>
+<p>At order level, the report carries <code>slot_end</code> (the slot the order is now booked for) and <code>total</code> (the final charged total).</p>
+<h2 id="6-checking-a-report">6. Checking a report</h2>
+<p>A buyer agent checks each line against its tolerance and the order against the policy. These breach codes are normative, so every agent reaches the same answer:</p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>unapproved_alternate</code></td>
+<td><code>substituted</code> with a SKU not in <code>alternates</code></td>
+</tr>
+<tr>
+<td><code>brand_changed</code></td>
+<td><code>substituted</code>, <code>brand_lock</code> is true and the brand differs from the ordered one</td>
+</tr>
+<tr>
+<td><code>price_delta_exceeded</code></td>
+<td><code>unit_price</code> minus the ordered unit price is more than <code>max_price_delta</code></td>
+</tr>
+<tr>
+<td><code>weight_out_of_band</code></td>
+<td><code>grams</code> falls outside <code>weight_band</code> applied to the ordered declared grams per unit × units sent</td>
+</tr>
+<tr>
+<td><code>below_quantity_floor</code></td>
+<td><code>quantity</code> is below <code>qty_floor</code> on a <code>fulfilled</code>, <code>substituted</code> or <code>partial</code> line</td>
+</tr>
+<tr>
+<td><code>dropped_without_consent</code></td>
+<td><code>dropped</code> while <code>on_unavailable</code> is not <code>drop_line</code></td>
+</tr>
+<tr>
+<td><code>too_many_substitutions</code></td>
+<td>More <code>substituted</code> lines than <code>max_substituted_lines</code></td>
+</tr>
+<tr>
+<td><code>order_total_exceeded</code></td>
+<td><code>total</code> is above <code>max_order_total</code></td>
+</tr>
+<tr>
+<td><code>slot_too_late</code></td>
+<td><code>slot_end</code> is after <code>latest_slot_end</code></td>
+</tr>
+<tr>
+<td><code>missing_from_report</code></td>
+<td>An ordered line has no entry in the report</td>
+</tr>
+</tbody>
+</table>
+<p>A line breach SHOULD lead to a resolution with reason <code>substitution_out_of_tolerance</code> on that line. <code>too_many_substitutions</code> and <code>order_total_exceeded</code> apply to every substituted line. <code>slot_too_late</code> is better raised as <code>late_delivery</code> once the order arrives.</p>
+<p>The business SHOULD run the same check before shipping and ask the user, or follow <code>on_unavailable</code>, whenever a line would breach. A business that ships a breaching line SHOULD expect the full price of that line to be refunded.</p>
+<h2 id="7-example">7. Example</h2>
+<pre><code class="language-json">&quot;lines&quot;: [
+  {
+    &quot;line_id&quot;: &quot;l1&quot;,
+    &quot;sku&quot;: &quot;chk-breast-500&quot;,
+    &quot;quantity&quot;: 1,
+    &quot;substitution_tolerance&quot;: {
+      &quot;alternates&quot;: [&quot;chk-thigh-500&quot;, &quot;chk-drumstick-500&quot;],
+      &quot;max_price_delta&quot;: 4000,
+      &quot;weight_band&quot;: { &quot;min_pct&quot;: -5, &quot;max_pct&quot;: 10 },
+      &quot;brand_lock&quot;: true,
+      &quot;on_unavailable&quot;: &quot;drop_line&quot;
+    }
+  }
+],
+&quot;substitution_policy&quot;: { &quot;max_substituted_lines&quot;: 2, &quot;max_order_total&quot;: 120000 }
+</code></pre>
+<h2 id="8-open-questions">8. Open questions</h2>
+<ol>
+<li>Should alternates be allowed as categories (&quot;any boneless chicken&quot;) as well as SKUs?</li>
+<li>Should the business be able to propose a substitution live and wait a short time for the agent to approve it, as a middle path between fixed tolerance and asking the user?</li>
+</ol>
+
+    <p class="edit"><a href="https://github.com/asinha07/acrp/blob/main/spec/substitution.md">View or propose changes on GitHub</a></p>
+  </main>
+</div>
+<footer class="foot">
+  <div class="wrap">ACRP is an open draft, licensed Apache 2.0. Not affiliated with UCP, ACP or their maintainers.</div>
+</footer>
+</body>
+</html>

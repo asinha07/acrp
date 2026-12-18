@@ -1,10 +1,10 @@
 # ACRP resolution capability
 
-**Status:** Draft 0.1, not yet proposed upstream
-**Capability name:** `dev.acrp.shopping.resolution`
-**Version:** `2026-12-18`
-**Depends on:** `dev.ucp.shopping.order`
-**License:** Apache 2.0
+- **Status:** Draft 0.1, not yet proposed upstream
+- **Capability name:** `dev.acrp.shopping.resolution`
+- **Version:** `2026-12-18`
+- **Depends on:** `dev.ucp.shopping.order`
+- **License:** Apache 2.0
 
 The key words MUST, MUST NOT, SHOULD and MAY are used as described in RFC 2119.
 

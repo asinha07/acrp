@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resolution capability · ACRP</title>
+<meta name="description" content="Resolution capability, part of ACRP, the Agentic Commerce Resolution Protocol.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="doc">
+<header class="bar">
+  <div class="wrap bar-inner">
+    <a class="brand" href="/"><img src="/favicon.svg" alt="" width="24" height="24">ACRP</a>
+    <nav>
+      <a href="/2026-12-18/specification/resolution/">Resolution</a>
+      <a href="/2026-12-18/specification/substitution/">Substitution</a>
+      <a href="/docs/adopting/">Adopt</a>
+      <a class="gh" href="https://github.com/asinha07/acrp">GitHub</a>
+    </nav>
+  </div>
+</header>
+<div class="wrap doc-grid">
+  <aside class="side">
+    <p class="side-label">Specifications</p>
+    <ul><li><a href="/2026-12-18/specification/resolution/" aria-current="page">Resolution capability</a></li><li><a href="/2026-12-18/specification/substitution/">Substitution tolerance extension</a></li></ul>
+    <p class="side-label">Guides</p>
+    <ul><li><a href="/docs/adopting/">Adopting ACRP</a></li><li><a href="/docs/conformance/">Conformance</a></li><li><a href="/docs/mcp/">The MCP server</a></li><li><a href="/docs/acp-mapping/">Using ACRP with ACP</a></li><li><a href="/docs/refmerchant-policy/">Reference merchant policy</a></li></ul>
+    <p class="side-label">On this page</p>
+    <ul class="toc"><li><a href="#1-purpose">1. Purpose</a></li><li><a href="#2-roles">2. Roles</a></li><li><a href="#3-declaring-support">3. Declaring support</a></li><li><a href="#4-states">4. States</a></li><li><a href="#5-transitions">5. Transitions</a></li><li><a href="#6-deadlines">6. Deadlines</a></li><li><a href="#7-offers-and-amounts">7. Offers and amounts</a></li><li><a href="#8-settlement">8. Settlement</a></li><li><a href="#9-evidence">9. Evidence</a></li><li><a href="#10-bindings">10. Bindings</a></li><li><a href="#11-errors">11. Errors</a></li><li><a href="#12-authentication-and-authorisation">12. Authentication and authorisation</a></li><li><a href="#13-webhooks">13. Webhooks</a></li><li><a href="#14-sandbox">14. Sandbox</a></li><li><a href="#15-open-questions">15. Open questions</a></li></ul>
+  </aside>
+  <main class="prose">
+    <p class="kicker">Specification · version 2026-12-18 · draft</p>
+    <h1>Resolution capability</h1>
+    <ul>
+<li><strong>Status:</strong> Draft 0.1, not yet proposed upstream</li>
+<li><strong>Capability name:</strong> <code>dev.acrp.shopping.resolution</code></li>
+<li><strong>Version:</strong> <code>2026-12-18</code></li>
+<li><strong>Depends on:</strong> <code>dev.ucp.shopping.order</code></li>
+<li><strong>License:</strong> Apache 2.0</li>
+</ul>
+<p>The key words MUST, MUST NOT, SHOULD and MAY are used as described in RFC 2119.</p>
+<h2 id="1-purpose">1. Purpose</h2>
+<p>UCP's order capability tells a platform what happened to an order. This capability lets the platform, acting for a buyer, do something about it: open a case against specific order lines, receive the business's offer, accept or counter it, and get a record of how it was settled.</p>
+<p>The capability carries decisions and references only. Money moves through the business's existing payment service provider, and goods move through its existing logistics. A settlement points at those systems; it never replaces them.</p>
+<h2 id="2-roles">2. Roles</h2>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>In UCP terms</th>
+<th>Can do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Buyer agent</td>
+<td>Platform</td>
+<td>open, add_evidence, accept, counter, withdraw</td>
+</tr>
+<tr>
+<td>Business</td>
+<td>Business</td>
+<td>request_info, offer, reject, begin_fulfilment, settle</td>
+</tr>
+<tr>
+<td>Either side or the clock</td>
+<td>n/a</td>
+<td>escalate, expire</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-declaring-support">3. Declaring support</h2>
+<p>A business declares the capability in its profile with a <code>config</code> block:</p>
+<pre><code class="language-json">&quot;dev.acrp.shopping.resolution&quot;: [
+  {
+    &quot;version&quot;: &quot;2026-12-18&quot;,
+    &quot;spec&quot;: &quot;https://acrp.dev/2026-12-18/specification/resolution&quot;,
+    &quot;schema&quot;: &quot;https://acrp.dev/2026-12-18/schemas/shopping/resolution.json&quot;,
+    &quot;config&quot;: {
+      &quot;reason_codes&quot;: [&quot;missing_item&quot;, &quot;wrong_item&quot;, &quot;damaged&quot;, &quot;quality_issue&quot;, &quot;weight_short&quot;, &quot;late_delivery&quot;, &quot;not_delivered&quot;],
+      &quot;outcomes&quot;: [&quot;refund_full&quot;, &quot;refund_partial&quot;, &quot;replacement&quot;, &quot;store_credit&quot;],
+      &quot;window_hours&quot;: 48,
+      &quot;max_counter_rounds&quot;: 2,
+      &quot;deadlines&quot;: { &quot;respond_minutes&quot;: 240, &quot;evidence_minutes&quot;: 1440, &quot;fulfil_minutes&quot;: 4320 }
+    }
+  }
+]
+</code></pre>
+<ul>
+<li><code>reason_codes</code>: the reasons this business accepts. A request with any other reason MUST be refused with <code>unsupported_reason</code>.</li>
+<li><code>outcomes</code>: the outcomes this business may offer.</li>
+<li><code>window_hours</code>: how long after delivery a case may be opened.</li>
+<li><code>max_counter_rounds</code>: how many times the buyer agent may counter. Default 2.</li>
+<li><code>deadlines</code>: see section 6.</li>
+<li><code>environment</code>: <code>sandbox</code> or <code>production</code>. See section 14.</li>
+</ul>
+<p>A platform MUST NOT use this capability unless <code>dev.ucp.shopping.order</code> is also active in the negotiated set.</p>
+<h2 id="4-states">4. States</h2>
+<table>
+<thead>
+<tr>
+<th>State</th>
+<th>Meaning</th>
+<th>Waiting on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>requested</code></td>
+<td>A case is open</td>
+<td>Business</td>
+</tr>
+<tr>
+<td><code>info_needed</code></td>
+<td>The business asked for evidence</td>
+<td>Buyer agent</td>
+</tr>
+<tr>
+<td><code>offered</code></td>
+<td>An offer is on the table</td>
+<td>Buyer agent</td>
+</tr>
+<tr>
+<td><code>countered</code></td>
+<td>The buyer agent proposed another outcome</td>
+<td>Business</td>
+</tr>
+<tr>
+<td><code>accepted</code></td>
+<td>The buyer agent accepted an offer</td>
+<td>Business</td>
+</tr>
+<tr>
+<td><code>fulfilling</code></td>
+<td>A pickup or replacement shipment is under way</td>
+<td>Business</td>
+</tr>
+<tr>
+<td><code>settled</code></td>
+<td>Terminal. Money or goods have moved</td>
+<td>Nobody</td>
+</tr>
+<tr>
+<td><code>rejected</code></td>
+<td>Terminal. The business declined</td>
+<td>Nobody</td>
+</tr>
+<tr>
+<td><code>withdrawn</code></td>
+<td>Terminal. The buyer agent dropped the case</td>
+<td>Nobody</td>
+</tr>
+<tr>
+<td><code>expired</code></td>
+<td>Terminal. The buyer side let a deadline pass</td>
+<td>Nobody</td>
+</tr>
+<tr>
+<td><code>escalated_to_human</code></td>
+<td>Terminal for agents. A person on the business side takes over</td>
+<td>Business staff</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-transitions">5. Transitions</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Actor</th>
+<th>From</th>
+<th>To</th>
+<th>Rules</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>open</code></td>
+<td>Buyer agent</td>
+<td>(none)</td>
+<td><code>requested</code></td>
+<td>At least one line. Reason in profile. Inside <code>window_hours</code>.</td>
+</tr>
+<tr>
+<td><code>add_evidence</code></td>
+<td>Buyer agent</td>
+<td><code>requested</code>, <code>info_needed</code></td>
+<td><code>requested</code></td>
+<td>At least one evidence item.</td>
+</tr>
+<tr>
+<td><code>request_info</code></td>
+<td>Business</td>
+<td><code>requested</code></td>
+<td><code>info_needed</code></td>
+<td>MUST name what is missing in <code>note</code>.</td>
+</tr>
+<tr>
+<td><code>offer</code></td>
+<td>Business</td>
+<td><code>requested</code>, <code>countered</code></td>
+<td><code>offered</code></td>
+<td>Outcome in profile. <code>expires_at</code> in the future. Amount rules in 7.</td>
+</tr>
+<tr>
+<td><code>reject</code></td>
+<td>Business</td>
+<td><code>requested</code>, <code>info_needed</code>, <code>countered</code></td>
+<td><code>rejected</code></td>
+<td>MUST give a <code>note</code>.</td>
+</tr>
+<tr>
+<td><code>accept</code></td>
+<td>Buyer agent</td>
+<td><code>offered</code></td>
+<td><code>accepted</code></td>
+<td>Offer not expired. MUST quote the current <code>offer_id</code>.</td>
+</tr>
+<tr>
+<td><code>counter</code></td>
+<td>Buyer agent</td>
+<td><code>offered</code></td>
+<td><code>countered</code></td>
+<td>Counter rounds used &lt; <code>max_counter_rounds</code>.</td>
+</tr>
+<tr>
+<td><code>withdraw</code></td>
+<td>Buyer agent</td>
+<td><code>requested</code>, <code>info_needed</code>, <code>offered</code>, <code>countered</code></td>
+<td><code>withdrawn</code></td>
+<td>None.</td>
+</tr>
+<tr>
+<td><code>begin_fulfilment</code></td>
+<td>Business</td>
+<td><code>accepted</code></td>
+<td><code>fulfilling</code></td>
+<td>Required when the accepted offer has <code>pickup_required</code> or outcome <code>replacement</code>.</td>
+</tr>
+<tr>
+<td><code>settle</code></td>
+<td>Business</td>
+<td><code>accepted</code>, <code>fulfilling</code></td>
+<td><code>settled</code></td>
+<td>From <code>accepted</code> only when fulfilment is not required. Reference rules in 8.</td>
+</tr>
+<tr>
+<td><code>escalate</code></td>
+<td>Either, or the clock</td>
+<td>any non-terminal</td>
+<td><code>escalated_to_human</code></td>
+<td>MUST give a <code>note</code>.</td>
+</tr>
+<tr>
+<td><code>expire</code></td>
+<td>The clock</td>
+<td><code>offered</code>, <code>info_needed</code></td>
+<td><code>expired</code></td>
+<td>See 6.</td>
+</tr>
+</tbody>
+</table>
+<p>Any other action in any other state MUST be refused with <code>invalid_transition</code>, and the case MUST NOT change.</p>
+<h2 id="6-deadlines">6. Deadlines</h2>
+<p>Each waiting state has a deadline, set when the case enters it:</p>
+<table>
+<thead>
+<tr>
+<th>State</th>
+<th>Deadline</th>
+<th>If missed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>requested</code>, <code>countered</code></td>
+<td><code>respond_minutes</code></td>
+<td><code>escalated_to_human</code></td>
+</tr>
+<tr>
+<td><code>info_needed</code></td>
+<td><code>evidence_minutes</code></td>
+<td><code>expired</code></td>
+</tr>
+<tr>
+<td><code>offered</code></td>
+<td>the offer's <code>expires_at</code></td>
+<td><code>expired</code></td>
+</tr>
+<tr>
+<td><code>accepted</code>, <code>fulfilling</code></td>
+<td><code>fulfil_minutes</code></td>
+<td><code>escalated_to_human</code></td>
+</tr>
+</tbody>
+</table>
+<p>A missed business deadline escalates, because the buyer should never lose a case to the business's silence. A missed buyer deadline expires the case. Either side MUST be able to read the current <code>deadline_at</code> on the case.</p>
+<h2 id="7-offers-and-amounts">7. Offers and amounts</h2>
+<p>All amounts are integers in minor units with an ISO 4217 <code>currency</code>, as in the rest of UCP.</p>
+<ul>
+<li><code>refund_full</code>: <code>amount</code> MUST equal the paid total of the named lines. The business is the source of truth for that total.</li>
+<li><code>refund_partial</code>: <code>amount</code> MUST be greater than 0 and less than the paid total of the named lines.</li>
+<li><code>store_credit</code>: <code>amount</code> MUST be greater than 0.</li>
+<li><code>replacement</code>: <code>amount</code> MUST be 0 or absent. <code>lines</code> names what will be resent.</li>
+</ul>
+<p>A new offer replaces the previous one. Only the latest <code>offer_id</code> can be accepted.</p>
+<h2 id="8-settlement">8. Settlement</h2>
+<p>A settlement MUST carry the outcome, the amount, the time, and at least one reference:</p>
+<ul>
+<li><code>psp_reference</code> for <code>refund_full</code> and <code>refund_partial</code></li>
+<li><code>credit_reference</code> for <code>store_credit</code></li>
+<li><code>shipment_reference</code> for <code>replacement</code></li>
+</ul>
+<p>The business sends <code>resolution.settled</code> when the reference exists in its own system. A platform SHOULD treat a settlement as a claim it can show the user, and MAY check it against the payment rail when it has access.</p>
+<h2 id="9-evidence">9. Evidence</h2>
+<p>Evidence items carry a <code>type</code> (<code>photo</code>, <code>weight_reading</code>, <code>delivery_proof</code>, <code>chat_log</code>, <code>other</code>), a <code>uri</code>, a <code>sha256</code> of the content, and <code>captured_at</code>. The hash lets either side prove later that the evidence wasn't changed.</p>
+<p>An evidence item MAY carry a <code>measurement</code> with a <code>value</code>, a <code>unit</code> (<code>g</code>, <code>kg</code>, <code>ml</code>, <code>l</code>, <code>count</code>, <code>minutes</code>) and an optional <code>declared_value</code>. This lets a business act on a reading without a person looking at a photo. A <code>weight_reading</code> SHOULD carry one.</p>
+<p>A case MAY carry <code>mandate_ref</code>, a pointer to the record of what the user approved at purchase (an AP2 mandate or a comparable intent record). Businesses SHOULD use it when judging <code>wrong_item</code> and substitution cases.</p>
+<h2 id="10-bindings">10. Bindings</h2>
+<p><strong>REST</strong></p>
+<table>
+<thead>
+<tr>
+<th>Method and path</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST /resolutions</code></td>
+<td>open</td>
+</tr>
+<tr>
+<td><code>GET /resolutions/{id}</code></td>
+<td>read the case</td>
+</tr>
+<tr>
+<td><code>POST /resolutions/{id}/evidence</code></td>
+<td>add_evidence</td>
+</tr>
+<tr>
+<td><code>POST /resolutions/{id}/accept</code></td>
+<td>accept</td>
+</tr>
+<tr>
+<td><code>POST /resolutions/{id}/counter</code></td>
+<td>counter</td>
+</tr>
+<tr>
+<td><code>POST /resolutions/{id}/withdraw</code></td>
+<td>withdraw</td>
+</tr>
+<tr>
+<td><code>POST /resolutions/{id}/escalate</code></td>
+<td>escalate</td>
+</tr>
+</tbody>
+</table>
+<p>Business-side actions happen inside the business's own systems. The business notifies the platform of every state change with a webhook named <code>resolution.&lt;state&gt;</code>, carrying the full case.</p>
+<p><strong>MCP</strong></p>
+<p>The same buyer actions are exposed as tools named <code>resolution_open</code>, <code>resolution_get</code>, <code>resolution_add_evidence</code>, <code>resolution_accept</code>, <code>resolution_counter</code>, <code>resolution_withdraw</code> and <code>resolution_escalate</code>, with inputs matching the REST bodies.</p>
+<h2 id="11-errors">11. Errors</h2>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>invalid_transition</code></td>
+<td>The action isn't allowed in the current state, or by this actor</td>
+</tr>
+<tr>
+<td><code>unsupported_reason</code></td>
+<td>Reason code not in the profile</td>
+</tr>
+<tr>
+<td><code>unsupported_outcome</code></td>
+<td>Outcome not in the profile</td>
+</tr>
+<tr>
+<td><code>outside_window</code></td>
+<td>Case opened after <code>window_hours</code></td>
+</tr>
+<tr>
+<td><code>offer_expired</code></td>
+<td>Accept after <code>expires_at</code></td>
+</tr>
+<tr>
+<td><code>stale_offer</code></td>
+<td>Accept or counter quoting an older <code>offer_id</code></td>
+</tr>
+<tr>
+<td><code>counter_limit</code></td>
+<td>Counter rounds exhausted</td>
+</tr>
+<tr>
+<td><code>invalid_amount</code></td>
+<td>Amount breaks the rules in 7</td>
+</tr>
+<tr>
+<td><code>missing_reference</code></td>
+<td>Settlement without the reference required in 8</td>
+</tr>
+<tr>
+<td><code>missing_note</code></td>
+<td>request_info, reject or escalate without a note</td>
+</tr>
+<tr>
+<td><code>unauthenticated</code></td>
+<td>No valid credential (HTTP 401)</td>
+</tr>
+<tr>
+<td><code>insufficient_scope</code></td>
+<td>Token lacks the scope for this action (HTTP 403)</td>
+</tr>
+<tr>
+<td><code>not_found</code></td>
+<td>No such case or order for this buyer (HTTP 404)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="12-authentication-and-authorisation">12. Authentication and authorisation</h2>
+<p>ACRP adds no transport security of its own. A platform authenticates to the business exactly as UCP requires: API key, OAuth 2.0, mTLS or HTTP Message Signatures, with the platform named in the <code>UCP-Agent</code> header.</p>
+<p>Acting for a particular buyer needs UCP identity linking (<code>dev.ucp.common.identity_linking</code>). ACRP defines two scopes, following UCP's <code>&lt;capability&gt;:&lt;action&gt;</code> pattern:</p>
+<table>
+<thead>
+<tr>
+<th>Scope</th>
+<th>Allows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dev.acrp.shopping.resolution:read</code></td>
+<td><code>GET /resolutions/{id}</code>, and reading the substitution report on the buyer's orders</td>
+</tr>
+<tr>
+<td><code>dev.acrp.shopping.resolution:manage</code></td>
+<td>Every buyer action in section 5</td>
+</tr>
+</tbody>
+</table>
+<p>A business that supports ACRP SHOULD list both scopes in its identity linking config.</p>
+<p>Rules for the business:</p>
+<ul>
+<li>A request with no valid credential MUST get <code>401</code> with code <code>unauthenticated</code> and a <code>WWW-Authenticate: Bearer realm=&quot;ucp&quot;</code> header.</li>
+<li>A request whose token lacks the scope MUST get <code>403</code> with code <code>insufficient_scope</code>.</li>
+<li>A case or order that doesn't belong to the linked buyer MUST get <code>404</code> with code <code>not_found</code>, exactly as if it didn't exist, so a platform can't probe for other people's orders.</li>
+<li>A business MAY accept a guest order proof in place of identity linking. How that proof is issued is out of scope for this draft.</li>
+</ul>
+<h2 id="13-webhooks">13. Webhooks</h2>
+<p>Every state change MUST produce one event, sent to each webhook URL the platform registered for that buyer. The body is:</p>
+<pre><code class="language-json">{
+  &quot;id&quot;: &quot;evt_8f2c&quot;,
+  &quot;type&quot;: &quot;resolution.offered&quot;,
+  &quot;created_at&quot;: &quot;2026-12-18T09:30:00Z&quot;,
+  &quot;resolution&quot;: { &quot;...&quot;: &quot;the full case, as GET /resolutions/{id} returns it&quot; }
+}
+</code></pre>
+<ul>
+<li><code>type</code> is <code>resolution.&lt;state&gt;</code>, for the state the case has just entered.</li>
+<li><code>id</code> is unique per event. Platforms MUST treat a repeated <code>id</code> as a duplicate.</li>
+<li>Events can arrive out of order. A platform MUST keep whichever copy has the later <code>updated_at</code>, and MAY call <code>GET /resolutions/{id}</code> when in doubt.</li>
+</ul>
+<p><strong>Signing.</strong> UCP requires business-to-platform webhooks to be signed with RFC 9421 HTTP Message Signatures, using keys the business publishes as JWKs in its <code>/.well-known/ucp</code> profile. ACRP events follow those rules unchanged. The reference implementation signs with ES256, the algorithm UCP requires every verifier to support, and covers these components:</p>
+<pre><code>(&quot;@method&quot; &quot;@target-uri&quot; &quot;content-digest&quot; &quot;content-type&quot;);created=&lt;unix&gt;;keyid=&quot;&lt;kid&gt;&quot;
+</code></pre>
+<p><code>Content-Digest</code> is computed per RFC 9530 with <code>sha-256</code>. A platform MUST reject an event whose signature doesn't verify, whose digest doesn't match the body, or whose <code>created</code> time is more than 5 minutes off its own clock.</p>
+<p><strong>Delivery.</strong> The business SHOULD retry an event that doesn't get a <code>2xx</code> response, with exponential backoff, for at least 24 hours.</p>
+<h2 id="14-sandbox">14. Sandbox</h2>
+<p>A business MAY run a sandbox so that platforms and the conformance suite can test against it. A sandbox declares <code>&quot;environment&quot;: &quot;sandbox&quot;</code> in the capability config, and a production endpoint declares <code>&quot;production&quot;</code> or leaves the field out.</p>
+<p>A sandbox MUST NOT move real money or goods. Settlement references in a sandbox MUST start with <code>test_</code>.</p>
+<p>A sandbox MUST also serve these endpoints, which a production endpoint MUST NOT serve:</p>
+<table>
+<thead>
+<tr>
+<th>Method and path</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /_sandbox/fixtures</code></td>
+<td>Returns test credentials and fixture orders (below)</td>
+</tr>
+<tr>
+<td><code>POST /_sandbox/reset</code></td>
+<td>Clears all cases. Body <code>{&quot;auto_decide&quot;: true | false}</code> turns the business's own decision logic on or off.</td>
+</tr>
+<tr>
+<td><code>POST /_sandbox/clock</code></td>
+<td>Body <code>{&quot;advance&quot;: &quot;5h&quot;}</code> moves the sandbox clock forward and applies deadline rules</td>
+</tr>
+<tr>
+<td><code>POST /_sandbox/resolutions/{id}/decide</code></td>
+<td>Makes the business's next move by hand (below)</td>
+</tr>
+<tr>
+<td><code>POST /_sandbox/webhooks</code></td>
+<td>Body <code>{&quot;url&quot;: &quot;...&quot;}</code> registers a webhook URL for the fixture buyer</td>
+</tr>
+</tbody>
+</table>
+<p>The fixtures response looks like this:</p>
+<pre><code class="language-json">{
+  &quot;buyer_token&quot;: &quot;test_...&quot;,
+  &quot;read_only_token&quot;: &quot;test_...&quot;,
+  &quot;orders&quot;: [
+    { &quot;role&quot;: &quot;recent&quot;, &quot;order_id&quot;: &quot;...&quot;, &quot;lines&quot;: [{ &quot;line_id&quot;: &quot;l1&quot;, &quot;quantity&quot;: 3, &quot;unit_price&quot;: 6000 }] },
+    { &quot;role&quot;: &quot;outside_window&quot;, &quot;order_id&quot;: &quot;...&quot;, &quot;lines&quot;: [...] },
+    { &quot;role&quot;: &quot;other_buyer&quot;, &quot;order_id&quot;: &quot;...&quot;, &quot;lines&quot;: [...] }
+  ]
+}
+</code></pre>
+<ul>
+<li><code>buyer_token</code> has both ACRP scopes for the fixture buyer. <code>read_only_token</code> has only <code>:read</code>.</li>
+<li><code>recent</code> is delivered inside the window and belongs to the fixture buyer. <code>outside_window</code> belongs to the fixture buyer but was delivered too long ago. <code>other_buyer</code> belongs to someone else.</li>
+</ul>
+<p>The <code>decide</code> body names one business action and its inputs:</p>
+<pre><code class="language-json">{ &quot;action&quot;: &quot;offer&quot;, &quot;offer&quot;: { &quot;outcome&quot;: &quot;refund_partial&quot;, &quot;amount&quot;: 100, &quot;lines&quot;: [...], &quot;expires_in&quot;: &quot;1h&quot; } }
+{ &quot;action&quot;: &quot;request_info&quot;, &quot;note&quot;: &quot;...&quot; }
+{ &quot;action&quot;: &quot;reject&quot;, &quot;note&quot;: &quot;...&quot; }
+{ &quot;action&quot;: &quot;begin_fulfilment&quot; }
+{ &quot;action&quot;: &quot;settle&quot; }
+</code></pre>
+<p>For <code>settle</code>, the sandbox fills in a <code>test_</code> reference of the right kind. With <code>auto_decide</code> off, the business never acts on its own, so a tester can drive every transition and check the rules in sections 5 to 8 whatever the business's real policy is.</p>
+<h2 id="15-open-questions">15. Open questions</h2>
+<ol>
+<li>Root capability that requires <code>order</code>, or an extension of <code>order</code>? UCP's pruning rules cover extensions; how a root capability declares a dependency is not yet clear to us.</li>
+<li>Should partial-line cases (one of three packs) be expressed by quantity on the line, as here, or by splitting lines?</li>
+<li>Should the platform be able to see the business's internal reason for a rejection, or only a customer-facing note?</li>
+<li>How should a guest buyer, with no linked identity, prove they own an order?</li>
+<li>Should the sandbox contract move into UCP itself, so every capability can be tested the same way?</li>
+</ol>
+
+    <p class="edit"><a href="https://github.com/asinha07/acrp/blob/main/spec/resolution.md">View or propose changes on GitHub</a></p>
+  </main>
+</div>
+<footer class="foot">
+  <div class="wrap">ACRP is an open draft, licensed Apache 2.0. Not affiliated with UCP, ACP or their maintainers.</div>
+</footer>
+</body>
+</html>

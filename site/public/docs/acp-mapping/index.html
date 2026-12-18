@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Using ACRP with ACP · ACRP</title>
+<meta name="description" content="Using ACRP with ACP, part of ACRP, the Agentic Commerce Resolution Protocol.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="doc">
+<header class="bar">
+  <div class="wrap bar-inner">
+    <a class="brand" href="/"><img src="/favicon.svg" alt="" width="24" height="24">ACRP</a>
+    <nav>
+      <a href="/2026-12-18/specification/resolution/">Resolution</a>
+      <a href="/2026-12-18/specification/substitution/">Substitution</a>
+      <a href="/docs/adopting/">Adopt</a>
+      <a class="gh" href="https://github.com/asinha07/acrp">GitHub</a>
+    </nav>
+  </div>
+</header>
+<div class="wrap doc-grid">
+  <aside class="side">
+    <p class="side-label">Specifications</p>
+    <ul><li><a href="/2026-12-18/specification/resolution/">Resolution capability</a></li><li><a href="/2026-12-18/specification/substitution/">Substitution tolerance extension</a></li></ul>
+    <p class="side-label">Guides</p>
+    <ul><li><a href="/docs/adopting/">Adopting ACRP</a></li><li><a href="/docs/conformance/">Conformance</a></li><li><a href="/docs/mcp/">The MCP server</a></li><li><a href="/docs/acp-mapping/" aria-current="page">Using ACRP with ACP</a></li><li><a href="/docs/refmerchant-policy/">Reference merchant policy</a></li></ul>
+    <p class="side-label">On this page</p>
+    <ul class="toc"><li><a href="#what-maps-to-what">What maps to what</a></li><li><a href="#discovery">Discovery</a></li><li><a href="#what-to-propose-to-acp">What to propose to ACP</a></li></ul>
+  </aside>
+  <main class="prose">
+    <p class="kicker">Guide</p>
+    <h1>Using ACRP with ACP</h1>
+    <p>ACRP is written as a UCP capability and extension, but nothing in it depends on UCP's checkout. A merchant on the <a href="https://agenticcommerce.dev">Agentic Commerce Protocol</a> can serve ACRP alongside its ACP endpoints. This page maps the pieces. ACP's own documents are the authority on ACP field names, so check them before relying on anything below.</p>
+<h2 id="what-maps-to-what">What maps to what</h2>
+<table>
+<thead>
+<tr>
+<th>ACRP</th>
+<th>ACP</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Case <code>order_id</code></td>
+<td>The order created when an ACP checkout session completes</td>
+<td>Use the merchant's own order id, the one ACP's order webhooks carry.</td>
+</tr>
+<tr>
+<td>Resolution endpoints</td>
+<td>No equivalent</td>
+<td>Serve <code>/resolutions</code> next to the ACP checkout endpoints. ACP covers checkout and order updates, not post-purchase disputes.</td>
+</tr>
+<tr>
+<td>Settlement <code>psp_reference</code></td>
+<td>The refund in the merchant's payment provider</td>
+<td>ACP leaves the payment provider as the merchant's own. When a refund settles, the merchant also sends its usual ACP order update for the refund.</td>
+</tr>
+<tr>
+<td>Webhooks</td>
+<td>ACP order webhooks</td>
+<td>Separate streams. ACRP events carry the full case; ACP events carry the order. A platform links them by order id.</td>
+</tr>
+<tr>
+<td>Substitution tolerance</td>
+<td>Extra fields on ACP checkout line items</td>
+<td>ACP doesn't define substitution limits yet. Until it does, carry <code>substitution_tolerance</code> per line and <code>substitution_policy</code> on the session as merchant-namespaced fields, and expose the report on the order.</td>
+</tr>
+<tr>
+<td>Identity and scopes</td>
+<td>However the ACP integration authenticates the agent platform</td>
+<td>ACRP needs to know which buyer is acting. Use the platform's existing buyer link and grant it the two ACRP scopes.</td>
+</tr>
+<tr>
+<td><code>mandate_ref</code></td>
+<td>The record of what the buyer approved at checkout</td>
+<td>Point it at whatever the integration keeps as proof of purchase consent.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="discovery">Discovery</h2>
+<p>ACP has no <code>/.well-known/ucp</code>. An ACP merchant can still publish one that lists only the ACRP capability, its config and its signing keys, so agents discover ACRP the same way whichever checkout protocol the merchant uses. The reference merchant's profile is a working example.</p>
+<h2 id="what-to-propose-to-acp">What to propose to ACP</h2>
+<p>Two small additions would make this cleaner, and are worth raising as issues on the ACP repo:</p>
+<ol>
+<li>A standard place on line items for substitution limits.</li>
+<li>A pointer from ACP's order object to the post-purchase resolution endpoint, so agents don't need a second discovery step.</li>
+</ol>
+
+    <p class="edit"><a href="https://github.com/asinha07/acrp/blob/main/docs/acp-mapping.md">View or propose changes on GitHub</a></p>
+  </main>
+</div>
+<footer class="foot">
+  <div class="wrap">ACRP is an open draft, licensed Apache 2.0. Not affiliated with UCP, ACP or their maintainers.</div>
+</footer>
+</body>
+</html>

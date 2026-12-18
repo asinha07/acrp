@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conformance · ACRP</title>
+<meta name="description" content="Conformance, part of ACRP, the Agentic Commerce Resolution Protocol.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="doc">
+<header class="bar">
+  <div class="wrap bar-inner">
+    <a class="brand" href="/"><img src="/favicon.svg" alt="" width="24" height="24">ACRP</a>
+    <nav>
+      <a href="/2026-12-18/specification/resolution/">Resolution</a>
+      <a href="/2026-12-18/specification/substitution/">Substitution</a>
+      <a href="/docs/adopting/">Adopt</a>
+      <a class="gh" href="https://github.com/asinha07/acrp">GitHub</a>
+    </nav>
+  </div>
+</header>
+<div class="wrap doc-grid">
+  <aside class="side">
+    <p class="side-label">Specifications</p>
+    <ul><li><a href="/2026-12-18/specification/resolution/">Resolution capability</a></li><li><a href="/2026-12-18/specification/substitution/">Substitution tolerance extension</a></li></ul>
+    <p class="side-label">Guides</p>
+    <ul><li><a href="/docs/adopting/">Adopting ACRP</a></li><li><a href="/docs/conformance/" aria-current="page">Conformance</a></li><li><a href="/docs/mcp/">The MCP server</a></li><li><a href="/docs/acp-mapping/">Using ACRP with ACP</a></li><li><a href="/docs/refmerchant-policy/">Reference merchant policy</a></li></ul>
+    <p class="side-label">On this page</p>
+    <ul class="toc"><li><a href="#how-it-works">How it works</a></li><li><a href="#running-it">Running it</a></li><li><a href="#the-checks">The checks</a></li><li><a href="#the-reference-merchant-passes">The reference merchant passes</a></li></ul>
+  </aside>
+  <main class="prose">
+    <p class="kicker">Guide</p>
+    <h1>Conformance</h1>
+    <p><code>acrp-conform</code> checks that an implementation follows the rules every ACRP business must share. It doesn't test refund policy: whether a 14% shortfall earns a 14% refund is the business's decision. It tests that the protocol behaves the same everywhere: transitions, error codes, deadlines, amounts, authorisation, schema shape and signed webhooks.</p>
+<h2 id="how-it-works">How it works</h2>
+<ol>
+<li>It reads <code>GET /_sandbox/fixtures</code> to get test tokens and fixture orders (<a href="/2026-12-18/specification/resolution/#14-sandbox">spec section 14</a>).</li>
+<li>Before each check it calls <code>POST /_sandbox/reset</code> with <code>auto_decide: false</code>, so the business never acts on its own.</li>
+<li>It plays the buyer through the normal REST endpoints and plays the business through <code>POST /_sandbox/resolutions/{id}/decide</code>, moving time with <code>POST /_sandbox/clock</code>.</li>
+<li>It validates every case it receives against the JSON Schema.</li>
+</ol>
+<h2 id="running-it">Running it</h2>
+<pre><code>acrp-conform -base https://sandbox.merchant.example
+acrp-conform -base http://localhost:8080 -webhook-listen :9099 -webhook-url http://localhost:9099/acrp
+acrp-conform -list
+acrp-conform -only open,offer-expiry -json
+</code></pre>
+<p>The webhook check needs a URL the business can reach. For a remote sandbox, put a tunnel in front of <code>-webhook-listen</code> and pass the tunnel's URL as <code>-webhook-url</code>. Without both flags, that check is skipped.</p>
+<p>Exit codes: 0 when nothing failed, 1 when a check failed, 2 when the suite couldn't start (no sandbox, bad fixtures).</p>
+<h2 id="the-checks">The checks</h2>
+<table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Rule</th>
+<th>Spec</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>profile</code></td>
+<td>Capability declared with reason codes, outcomes, window, all three deadlines, <code>environment: sandbox</code> and signing keys</td>
+<td>3, 13, 14</td>
+</tr>
+<tr>
+<td><code>auth-required</code></td>
+<td>No token gets 401 <code>unauthenticated</code> with a Bearer challenge</td>
+<td>12</td>
+</tr>
+<tr>
+<td><code>read-only-scope</code></td>
+<td>A <code>:read</code> token can't open a case: 403 <code>insufficient_scope</code></td>
+<td>12</td>
+</tr>
+<tr>
+<td><code>other-buyer-hidden</code></td>
+<td>Another buyer's order gets 404 <code>not_found</code></td>
+<td>12</td>
+</tr>
+<tr>
+<td><code>open</code></td>
+<td>A new case is <code>requested</code>, with one history event and <code>deadline_at</code> = created + <code>respond_minutes</code></td>
+<td>5, 6</td>
+</tr>
+<tr>
+<td><code>unsupported-reason</code></td>
+<td>A reason outside the profile gets 422 <code>unsupported_reason</code></td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>outside-window</code></td>
+<td>An order past the window gets 422 <code>outside_window</code></td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>invalid-transition</code></td>
+<td>Accepting with no offer gets 409 <code>invalid_transition</code> and the case doesn't change</td>
+<td>5</td>
+</tr>
+<tr>
+<td><code>offer-accept-settle</code></td>
+<td>Offer, 409 <code>stale_offer</code> for an old id, accept, settle with a <code>test_</code> reference</td>
+<td>5, 7, 8</td>
+</tr>
+<tr>
+<td><code>amount-rules</code></td>
+<td>Partial refund of 0 or the full total, full refund under the total, a replacement with an amount and zero store credit all get 422 <code>invalid_amount</code></td>
+<td>7</td>
+</tr>
+<tr>
+<td><code>counter-limit</code></td>
+<td>The counter after <code>max_counter_rounds</code> gets 422 <code>counter_limit</code></td>
+<td>5</td>
+</tr>
+<tr>
+<td><code>offer-expiry</code></td>
+<td>An offer left past <code>expires_at</code> expires, and accepting it gets 422 <code>offer_expired</code></td>
+<td>6, 11</td>
+</tr>
+<tr>
+<td><code>business-deadline</code></td>
+<td>A case the business ignores past <code>respond_minutes</code> goes to <code>escalated_to_human</code></td>
+<td>6</td>
+</tr>
+<tr>
+<td><code>evidence-deadline</code></td>
+<td>A case where the buyer ignores an info request past <code>evidence_minutes</code> expires</td>
+<td>6</td>
+</tr>
+<tr>
+<td><code>evidence-loop</code></td>
+<td><code>request_info</code> needs a note, and evidence sent afterwards returns the case to <code>requested</code></td>
+<td>5, 9</td>
+</tr>
+<tr>
+<td><code>withdraw</code></td>
+<td>Withdraw is terminal; withdrawing again gets 409</td>
+<td>5</td>
+</tr>
+<tr>
+<td><code>escalate</code></td>
+<td>Escalating without a note gets 422 <code>missing_note</code>; with one, the case is <code>escalated_to_human</code></td>
+<td>5</td>
+</tr>
+<tr>
+<td><code>replacement-fulfilment</code></td>
+<td>A replacement can't settle before <code>begin_fulfilment</code></td>
+<td>5, 8</td>
+</tr>
+<tr>
+<td><code>order-view</code></td>
+<td>The buyer can read their order, its substitution report passes the schema, and another buyer's order is 404</td>
+<td>substitution 5, 12</td>
+</tr>
+<tr>
+<td><code>webhooks</code></td>
+<td>Each state change sends one event with a valid RFC 9421 signature from a published key, and a body that passes the schema</td>
+<td>13</td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-reference-merchant-passes">The reference merchant passes</h2>
+<p><code>make conform</code> starts the reference merchant as a sandbox and runs the full suite against it. CI does the same on every push, and <code>pkg/conform</code>'s tests also check that a deliberately broken merchant fails.</p>
+
+    <p class="edit"><a href="https://github.com/asinha07/acrp/blob/main/docs/conformance.md">View or propose changes on GitHub</a></p>
+  </main>
+</div>
+<footer class="foot">
+  <div class="wrap">ACRP is an open draft, licensed Apache 2.0. Not affiliated with UCP, ACP or their maintainers.</div>
+</footer>
+</body>
+</html>

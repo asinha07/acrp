@@ -1,0 +1,778 @@
+# ACRP: Agentic Commerce Resolution Protocol, full text
+
+Source: https://acrp.dev
+
+
+---
+
+URL: https://acrp.dev/2026-12-18/specification/resolution/
+
+# ACRP resolution capability
+
+- **Status:** Draft 0.1, not yet proposed upstream
+- **Capability name:** `dev.acrp.shopping.resolution`
+- **Version:** `2026-12-18`
+- **Depends on:** `dev.ucp.shopping.order`
+- **License:** Apache 2.0
+
+The key words MUST, MUST NOT, SHOULD and MAY are used as described in RFC 2119.
+
+## 1. Purpose
+
+UCP's order capability tells a platform what happened to an order. This capability lets the platform, acting for a buyer, do something about it: open a case against specific order lines, receive the business's offer, accept or counter it, and get a record of how it was settled.
+
+The capability carries decisions and references only. Money moves through the business's existing payment service provider, and goods move through its existing logistics. A settlement points at those systems; it never replaces them.
+
+## 2. Roles
+
+| Role | In UCP terms | Can do |
+| --- | --- | --- |
+| Buyer agent | Platform | open, add_evidence, accept, counter, withdraw |
+| Business | Business | request_info, offer, reject, begin_fulfilment, settle |
+| Either side or the clock | n/a | escalate, expire |
+
+## 3. Declaring support
+
+A business declares the capability in its profile with a `config` block:
+
+```json
+"dev.acrp.shopping.resolution": [
+  {
+    "version": "2026-12-18",
+    "spec": "https://acrp.dev/2026-12-18/specification/resolution",
+    "schema": "https://acrp.dev/2026-12-18/schemas/shopping/resolution.json",
+    "config": {
+      "reason_codes": ["missing_item", "wrong_item", "damaged", "quality_issue", "weight_short", "late_delivery", "not_delivered"],
+      "outcomes": ["refund_full", "refund_partial", "replacement", "store_credit"],
+      "window_hours": 48,
+      "max_counter_rounds": 2,
+      "deadlines": { "respond_minutes": 240, "evidence_minutes": 1440, "fulfil_minutes": 4320 }
+    }
+  }
+]
+```
+
+- `reason_codes`: the reasons this business accepts. A request with any other reason MUST be refused with `unsupported_reason`.
+- `outcomes`: the outcomes this business may offer.
+- `window_hours`: how long after delivery a case may be opened.
+- `max_counter_rounds`: how many times the buyer agent may counter. Default 2.
+- `deadlines`: see section 6.
+- `environment`: `sandbox` or `production`. See section 14.
+
+A platform MUST NOT use this capability unless `dev.ucp.shopping.order` is also active in the negotiated set.
+
+## 4. States
+
+| State | Meaning | Waiting on |
+| --- | --- | --- |
+| `requested` | A case is open | Business |
+| `info_needed` | The business asked for evidence | Buyer agent |
+| `offered` | An offer is on the table | Buyer agent |
+| `countered` | The buyer agent proposed another outcome | Business |
+| `accepted` | The buyer agent accepted an offer | Business |
+| `fulfilling` | A pickup or replacement shipment is under way | Business |
+| `settled` | Terminal. Money or goods have moved | Nobody |
+| `rejected` | Terminal. The business declined | Nobody |
+| `withdrawn` | Terminal. The buyer agent dropped the case | Nobody |
+| `expired` | Terminal. The buyer side let a deadline pass | Nobody |
+| `escalated_to_human` | Terminal for agents. A person on the business side takes over | Business staff |
+
+## 5. Transitions
+
+| Action | Actor | From | To | Rules |
+| --- | --- | --- | --- | --- |
+| `open` | Buyer agent | (none) | `requested` | At least one line. Reason in profile. Inside `window_hours`. |
+| `add_evidence` | Buyer agent | `requested`, `info_needed` | `requested` | At least one evidence item. |
+| `request_info` | Business | `requested` | `info_needed` | MUST name what is missing in `note`. |
+| `offer` | Business | `requested`, `countered` | `offered` | Outcome in profile. `expires_at` in the future. Amount rules in 7. |
+| `reject` | Business | `requested`, `info_needed`, `countered` | `rejected` | MUST give a `note`. |
+| `accept` | Buyer agent | `offered` | `accepted` | Offer not expired. MUST quote the current `offer_id`. |
+| `counter` | Buyer agent | `offered` | `countered` | Counter rounds used < `max_counter_rounds`. |
+| `withdraw` | Buyer agent | `requested`, `info_needed`, `offered`, `countered` | `withdrawn` | None. |
+| `begin_fulfilment` | Business | `accepted` | `fulfilling` | Required when the accepted offer has `pickup_required` or outcome `replacement`. |
+| `settle` | Business | `accepted`, `fulfilling` | `settled` | From `accepted` only when fulfilment is not required. Reference rules in 8. |
+| `escalate` | Either, or the clock | any non-terminal | `escalated_to_human` | MUST give a `note`. |
+| `expire` | The clock | `offered`, `info_needed` | `expired` | See 6. |
+
+Any other action in any other state MUST be refused with `invalid_transition`, and the case MUST NOT change.
+
+## 6. Deadlines
+
+Each waiting state has a deadline, set when the case enters it:
+
+| State | Deadline | If missed |
+| --- | --- | --- |
+| `requested`, `countered` | `respond_minutes` | `escalated_to_human` |
+| `info_needed` | `evidence_minutes` | `expired` |
+| `offered` | the offer's `expires_at` | `expired` |
+| `accepted`, `fulfilling` | `fulfil_minutes` | `escalated_to_human` |
+
+A missed business deadline escalates, because the buyer should never lose a case to the business's silence. A missed buyer deadline expires the case. Either side MUST be able to read the current `deadline_at` on the case.
+
+## 7. Offers and amounts
+
+All amounts are integers in minor units with an ISO 4217 `currency`, as in the rest of UCP.
+
+- `refund_full`: `amount` MUST equal the paid total of the named lines. The business is the source of truth for that total.
+- `refund_partial`: `amount` MUST be greater than 0 and less than the paid total of the named lines.
+- `store_credit`: `amount` MUST be greater than 0.
+- `replacement`: `amount` MUST be 0 or absent. `lines` names what will be resent.
+
+A new offer replaces the previous one. Only the latest `offer_id` can be accepted.
+
+## 8. Settlement
+
+A settlement MUST carry the outcome, the amount, the time, and at least one reference:
+
+- `psp_reference` for `refund_full` and `refund_partial`
+- `credit_reference` for `store_credit`
+- `shipment_reference` for `replacement`
+
+The business sends `resolution.settled` when the reference exists in its own system. A platform SHOULD treat a settlement as a claim it can show the user, and MAY check it against the payment rail when it has access.
+
+## 9. Evidence
+
+Evidence items carry a `type` (`photo`, `weight_reading`, `delivery_proof`, `chat_log`, `other`), a `uri`, a `sha256` of the content, and `captured_at`. The hash lets either side prove later that the evidence wasn't changed.
+
+Evidence that breaks these rules MUST be refused with `invalid_input`, so nothing stored is unverifiable later.
+
+An evidence item MAY carry a `measurement` with a `value`, a `unit` (`g`, `kg`, `ml`, `l`, `count`, `minutes`) and an optional `declared_value`. This lets a business act on a reading without a person looking at a photo. A `weight_reading` SHOULD carry one.
+
+A case MAY carry `mandate_ref`, a pointer to the record of what the user approved at purchase (an AP2 mandate or a comparable intent record). Businesses SHOULD use it when judging `wrong_item` and substitution cases.
+
+## 10. Bindings
+
+**REST**
+
+| Method and path | Action |
+| --- | --- |
+| `POST /resolutions` | open |
+| `GET /resolutions/{id}` | read the case |
+| `POST /resolutions/{id}/evidence` | add_evidence |
+| `POST /resolutions/{id}/accept` | accept |
+| `POST /resolutions/{id}/counter` | counter |
+| `POST /resolutions/{id}/withdraw` | withdraw |
+| `POST /resolutions/{id}/escalate` | escalate |
+
+Business-side actions happen inside the business's own systems. The business notifies the platform of every state change with a webhook named `resolution.<state>`, carrying the full case.
+
+**MCP**
+
+The same buyer actions are exposed as tools named `resolution_open`, `resolution_get`, `resolution_add_evidence`, `resolution_accept`, `resolution_counter`, `resolution_withdraw` and `resolution_escalate`, with inputs matching the REST bodies.
+
+## 11. Errors
+
+| Code | When |
+| --- | --- |
+| `invalid_transition` | The action isn't allowed in the current state, or by this actor |
+| `invalid_input` | Missing or malformed fields: no lines, a line repeated or above the ordered quantity, a zero quantity, or evidence that breaks section 9 |
+| `unsupported_reason` | Reason code not in the profile |
+| `unsupported_outcome` | Outcome not in the profile |
+| `outside_window` | Case opened after `window_hours` |
+| `offer_expired` | Accept after `expires_at` |
+| `stale_offer` | Accept or counter quoting an older `offer_id` |
+| `counter_limit` | Counter rounds exhausted |
+| `invalid_amount` | Amount breaks the rules in 7 |
+| `missing_reference` | Settlement without the reference required in 8 |
+| `missing_note` | request_info, reject or escalate without a note |
+| `unauthenticated` | No valid credential (HTTP 401) |
+| `insufficient_scope` | Token lacks the scope for this action (HTTP 403) |
+| `not_found` | No such case or order for this buyer (HTTP 404) |
+
+## 12. Authentication and authorisation
+
+ACRP adds no transport security of its own. A platform authenticates to the business exactly as UCP requires: API key, OAuth 2.0, mTLS or HTTP Message Signatures, with the platform named in the `UCP-Agent` header.
+
+Acting for a particular buyer needs UCP identity linking (`dev.ucp.common.identity_linking`). ACRP defines two scopes, following UCP's `<capability>:<action>` pattern:
+
+| Scope | Allows |
+| --- | --- |
+| `dev.acrp.shopping.resolution:read` | `GET /resolutions/{id}`, and reading the substitution report on the buyer's orders |
+| `dev.acrp.shopping.resolution:manage` | Every buyer action in section 5 |
+
+A business that supports ACRP SHOULD list both scopes in its identity linking config.
+
+Rules for the business:
+
+- A request with no valid credential MUST get `401` with code `unauthenticated` and a `WWW-Authenticate: Bearer realm="ucp"` header.
+- A request whose token lacks the scope MUST get `403` with code `insufficient_scope`.
+- A case or order that doesn't belong to the linked buyer MUST get `404` with code `not_found`, exactly as if it didn't exist, so a platform can't probe for other people's orders.
+- A business MAY accept a guest order proof in place of identity linking. How that proof is issued is out of scope for this draft.
+
+## 13. Webhooks
+
+Every state change MUST produce one event, sent to each webhook URL the platform registered for that buyer. The body is:
+
+```json
+{
+  "id": "evt_8f2c",
+  "type": "resolution.offered",
+  "created_at": "2026-12-18T09:30:00Z",
+  "resolution": { "...": "the full case, as GET /resolutions/{id} returns it" }
+}
+```
+
+- `type` is `resolution.<state>`, for the state the case has just entered.
+- `id` is unique per event. Platforms MUST treat a repeated `id` as a duplicate.
+- Events can arrive out of order. A platform MUST keep whichever copy has the later `updated_at`, and MAY call `GET /resolutions/{id}` when in doubt.
+
+**Signing.** UCP requires business-to-platform webhooks to be signed with RFC 9421 HTTP Message Signatures, using keys the business publishes as JWKs in its `/.well-known/ucp` profile. ACRP events follow those rules unchanged. The reference implementation signs with ES256, the algorithm UCP requires every verifier to support, and covers these components:
+
+```
+("@method" "@target-uri" "content-digest" "content-type");created=<unix>;keyid="<kid>"
+```
+
+`Content-Digest` is computed per RFC 9530 with `sha-256`. A platform MUST reject an event whose signature doesn't verify, whose digest doesn't match the body, or whose `created` time is more than 5 minutes off its own clock.
+
+**Delivery.** The business SHOULD retry an event that doesn't get a `2xx` response, with exponential backoff, for at least 24 hours.
+
+## 14. Sandbox
+
+A business MAY run a sandbox so that platforms and the conformance suite can test against it. A sandbox declares `"environment": "sandbox"` in the capability config, and a production endpoint declares `"production"` or leaves the field out.
+
+A sandbox MUST NOT move real money or goods. Settlement references in a sandbox MUST start with `test_`.
+
+A sandbox MUST also serve these endpoints, which a production endpoint MUST NOT serve:
+
+| Method and path | Does |
+| --- | --- |
+| `GET /_sandbox/fixtures` | Returns test credentials and fixture orders (below) |
+| `POST /_sandbox/reset` | Clears all cases and returns the sandbox clock to its starting time. Body `{"auto_decide": true \| false}` turns the business's own decision logic on or off. |
+| `POST /_sandbox/clock` | Body `{"advance": "5h"}` moves the sandbox clock forward and applies deadline rules |
+| `POST /_sandbox/resolutions/{id}/decide` | Makes the business's next move by hand (below) |
+| `POST /_sandbox/webhooks` | Body `{"url": "..."}` registers a webhook URL for the fixture buyer |
+
+The fixtures response looks like this:
+
+```json
+{
+  "buyer_token": "test_...",
+  "read_only_token": "test_...",
+  "orders": [
+    { "role": "recent", "order_id": "...", "lines": [{ "line_id": "l1", "quantity": 3, "unit_price": 6000 }] },
+    { "role": "outside_window", "order_id": "...", "lines": [...] },
+    { "role": "other_buyer", "order_id": "...", "lines": [...] }
+  ]
+}
+```
+
+- `buyer_token` has both ACRP scopes for the fixture buyer. `read_only_token` has only `:read`.
+- `recent` is delivered inside the window and belongs to the fixture buyer. `outside_window` belongs to the fixture buyer but was delivered too long ago. `other_buyer` belongs to someone else.
+
+The `decide` body names one business action and its inputs:
+
+```json
+{ "action": "offer", "offer": { "outcome": "refund_partial", "amount": 100, "lines": [...], "expires_in": "1h" } }
+{ "action": "request_info", "note": "..." }
+{ "action": "reject", "note": "..." }
+{ "action": "begin_fulfilment" }
+{ "action": "settle" }
+{ "action": "escalate", "note": "..." }
+```
+
+For `settle`, the sandbox fills in a `test_` reference of the right kind. With `auto_decide` off, the business never acts on its own, so a tester can drive every transition and check the rules in sections 5 to 8 whatever the business's real policy is.
+
+## 15. Open questions
+
+1. Root capability that requires `order`, or an extension of `order`? UCP's pruning rules cover extensions; how a root capability declares a dependency is not yet clear to us.
+2. Should partial-line cases (one of three packs) be expressed by quantity on the line, as here, or by splitting lines?
+3. Should the platform be able to see the business's internal reason for a rejection, or only a customer-facing note?
+4. How should a guest buyer, with no linked identity, prove they own an order?
+5. Should the sandbox contract move into UCP itself, so every capability can be tested the same way?
+
+
+---
+
+URL: https://acrp.dev/2026-12-18/specification/substitution/
+
+# ACRP substitution tolerance extension
+
+- **Status:** Draft 0.1, not yet proposed upstream
+- **Extension name:** `dev.acrp.shopping.substitution`
+- **Version:** `2026-12-18`
+- **Extends:** `dev.ucp.shopping.cart`, `dev.ucp.shopping.checkout`, `dev.ucp.shopping.order`
+- **License:** Apache 2.0
+
+The key words MUST, MUST NOT, SHOULD and MAY are used as described in RFC 2119.
+
+## 1. Purpose
+
+Groceries and other perishables are often filled with what's in stock on the day. Today an agent either approves an exact cart, which then gets changed without asking, or the user is pinged again at packing time. This extension lets the user approve a range of outcomes up front. The business fills inside that range, reports what it actually sent, and the buyer agent checks the report.
+
+When the report shows a line outside the range, the buyer agent opens an ACRP resolution with reason `substitution_out_of_tolerance`. That is the link between the two specs.
+
+## 2. Where the fields go
+
+| Parent capability | Field added | Set by |
+| --- | --- | --- |
+| cart, checkout | `substitution_tolerance` on each line, and `substitution_policy` on the cart or checkout | Platform, from the user's choices |
+| order | `substitution_report` on the order | Business, once the order is packed |
+
+The tolerance in force is the one on the completed checkout. It SHOULD be included in whatever record the user signed for the purchase (an AP2 mandate or similar), so the business can prove later that a substitution was approved.
+
+## 3. Line tolerance
+
+| Field | Type | Meaning | Default |
+| --- | --- | --- | --- |
+| `alternates` | array of SKU strings, best first | Products the user accepts in place of this one | none, so no substitution |
+| `max_price_delta` | integer, minor units per unit | The most extra the user will pay per unit for an alternate | 0 |
+| `weight_band` | `{ "min_pct": -5, "max_pct": 10 }` | Accepted delivered weight against declared weight, for variable-weight items | no check |
+| `qty_floor` | integer | The fewest units the user still wants | the ordered quantity |
+| `brand_lock` | boolean | Whether an alternate must be the same brand | false |
+| `on_unavailable` | `drop_line`, `cancel_order` or `ask_user` | What to do when nothing acceptable is in stock | `ask_user` |
+
+## 4. Order policy
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `latest_slot_end` | RFC 3339 time | The latest delivery slot the user accepts if the order is rescheduled |
+| `max_order_total` | integer, minor units | Cap on the final charged total after substitutions |
+| `max_substituted_lines` | integer | The most lines that may be substituted before the user must be asked |
+
+## 5. Substitution report
+
+The business adds a report to the order once it's packed. For each line:
+
+| Field | Meaning |
+| --- | --- |
+| `line_id` | The ordered line |
+| `status` | `fulfilled`, `substituted`, `partial` or `dropped` |
+| `sku`, `brand` | What was actually sent |
+| `quantity` | Units sent |
+| `grams` | Total delivered weight, for variable-weight items |
+| `unit_price` | Price charged per unit, in minor units |
+| `rule` | Free text naming the tolerance rule the business relied on |
+
+At order level, the report carries `slot_end` (the slot the order is now booked for) and `total` (the final charged total).
+
+## 6. Checking a report
+
+A buyer agent checks each line against its tolerance and the order against the policy. These breach codes are normative, so every agent reaches the same answer:
+
+| Code | When |
+| --- | --- |
+| `unapproved_alternate` | `substituted` with a SKU not in `alternates` |
+| `brand_changed` | `substituted`, `brand_lock` is true and the brand differs from the ordered one |
+| `price_delta_exceeded` | `unit_price` minus the ordered unit price is more than `max_price_delta` |
+| `weight_out_of_band` | `grams` falls outside `weight_band` applied to the ordered declared grams per unit × units sent |
+| `below_quantity_floor` | `quantity` is below `qty_floor` on a `fulfilled`, `substituted` or `partial` line |
+| `dropped_without_consent` | `dropped` while `on_unavailable` is not `drop_line` |
+| `too_many_substitutions` | More `substituted` lines than `max_substituted_lines` |
+| `order_total_exceeded` | `total` is above `max_order_total` |
+| `slot_too_late` | `slot_end` is after `latest_slot_end` |
+| `missing_from_report` | An ordered line has no entry in the report |
+
+A line breach SHOULD lead to a resolution with reason `substitution_out_of_tolerance` on that line. `too_many_substitutions` and `order_total_exceeded` apply to every substituted line. `slot_too_late` is better raised as `late_delivery` once the order arrives.
+
+The business SHOULD run the same check before shipping and ask the user, or follow `on_unavailable`, whenever a line would breach. A business that ships a breaching line SHOULD expect the full price of that line to be refunded.
+
+## 7. Example
+
+```json
+"lines": [
+  {
+    "line_id": "l1",
+    "sku": "chk-breast-500",
+    "quantity": 1,
+    "substitution_tolerance": {
+      "alternates": ["chk-thigh-500", "chk-drumstick-500"],
+      "max_price_delta": 4000,
+      "weight_band": { "min_pct": -5, "max_pct": 10 },
+      "brand_lock": true,
+      "on_unavailable": "drop_line"
+    }
+  }
+],
+"substitution_policy": { "max_substituted_lines": 2, "max_order_total": 120000 }
+```
+
+## 8. Open questions
+
+1. Should alternates be allowed as categories ("any boneless chicken") as well as SKUs?
+2. Should the business be able to propose a substitution live and wait a short time for the agent to approve it, as a middle path between fixed tolerance and asking the user?
+
+
+---
+
+URL: https://acrp.dev/docs/adopting/
+
+# Adopting ACRP
+
+ACRP has two sides. A business serves the endpoints and decides cases. A buyer's agent opens cases and acts on offers for the user. This guide covers both.
+
+## For a business
+
+### 1. Decide your rules
+
+Write down, in plain terms, what you'll do for each kind of problem: which reasons you accept, what evidence you need, what you offer, how far you'll move on a counter, and how fast you answer. [`refmerchant-policy.md`](refmerchant-policy.md) is a worked example for perishable groceries. These rules stay yours. ACRP only standardises how they're asked for and answered.
+
+### 2. Declare the capability
+
+Add `dev.acrp.shopping.resolution` to `/.well-known/ucp`, with a `config` block giving your reason codes, outcomes, window and deadlines ([spec section 3](../spec/resolution.md#3-declaring-support)). Add the two ACRP scopes to your identity linking config ([section 12](../spec/resolution.md#12-authentication-and-authorisation)). If you substitute items, declare `dev.acrp.shopping.substitution` too.
+
+### 3. Serve the endpoints
+
+Pick whichever route fits your stack:
+
+| Route | When it fits | Effort |
+| --- | --- | --- |
+| Import `pkg/statemachine` | Your returns service is in Go | Days. The library enforces every rule, so you write the HTTP layer and your policy. `pkg/refmerchant` shows both. |
+| Build from the spec | Any other language | One to two weeks. Generate types from the JSON Schemas in `spec/schemas`, then implement sections 4 to 8. |
+| Adapter in front of your systems | You don't want to touch your order or CX systems | One to two weeks. A small service that speaks ACRP outside and calls your existing refund, replacement and ticketing APIs inside. |
+
+Whichever you pick:
+
+- Store the full case, including history, and return it from every endpoint.
+- Apply deadlines whenever a case is read, and on a schedule, so a case never sits past its deadline.
+- Send a signed webhook on every state change ([section 13](../spec/resolution.md#13-webhooks)).
+- Hand anything your rules can't decide to a person with `escalated_to_human`. Don't leave a case stuck.
+
+### 4. Run a sandbox and pass conformance
+
+Expose a sandbox that follows [section 14](../spec/resolution.md#14-sandbox), then run:
+
+```
+acrp-conform -base https://sandbox.yourstore.example \
+  -webhook-listen :9099 -webhook-url https://your-tunnel.example/acrp
+```
+
+All 22 checks must pass. See [`conformance.md`](conformance.md) for what each one tests.
+
+### 5. Go live
+
+Point your production profile at the real endpoints, drop the sandbox endpoints, and set `environment` to `production`.
+
+## For a buyer's agent
+
+### With MCP
+
+Run `acrp-mcp` with the merchant's URL and the buyer's token. Your agent gets nine tools. See [`mcp.md`](mcp.md).
+
+### With the REST binding
+
+Use `pkg/client`, or any HTTP client:
+
+1. Read the merchant's `/.well-known/ucp` and check that `dev.acrp.shopping.resolution` is there.
+2. Link the buyer's account through UCP identity linking with the ACRP scopes.
+3. Open a case with the order, the lines, a reason code and any evidence.
+4. Follow the case through webhooks, or by reading it, and act on offers only with the user's say-so.
+5. Verify every webhook signature against the merchant's published keys before trusting it (`pkg/httpsig` does this).
+
+### Rules an agent should keep
+
+- Never accept, counter, withdraw or escalate without the user's go-ahead for that exact step.
+- Show amounts in normal currency. The protocol uses minor units.
+- Send real evidence only. A weight reading should carry a measurement, and every file should carry its SHA-256.
+- When the merchant rejects a case, tell the user why and offer to escalate. Don't reopen the same case to try again.
+
+
+---
+
+URL: https://acrp.dev/docs/conformance/
+
+# Conformance
+
+`acrp-conform` checks that an implementation follows the rules every ACRP business must share. It doesn't test refund policy: whether a 14% shortfall earns a 14% refund is the business's decision. It tests that the protocol behaves the same everywhere: transitions, error codes, deadlines, amounts, authorisation, schema shape and signed webhooks.
+
+## How it works
+
+1. It reads `GET /_sandbox/fixtures` to get test tokens and fixture orders ([spec section 14](../spec/resolution.md#14-sandbox)).
+2. Before each check it calls `POST /_sandbox/reset` with `auto_decide: false`, so the business never acts on its own.
+3. It plays the buyer through the normal REST endpoints and plays the business through `POST /_sandbox/resolutions/{id}/decide`, moving time with `POST /_sandbox/clock`.
+4. It validates every case it receives against the JSON Schema.
+
+## Running it
+
+```
+acrp-conform -base https://sandbox.merchant.example
+acrp-conform -base http://localhost:8080 -webhook-listen :9099 -webhook-url http://localhost:9099/acrp
+acrp-conform -list
+acrp-conform -only open,offer-expiry -json
+```
+
+The webhook check needs a URL the business can reach. For a remote sandbox, put a tunnel in front of `-webhook-listen` and pass the tunnel's URL as `-webhook-url`. Without both flags, that check is skipped.
+
+Exit codes: 0 when nothing failed, 1 when a check failed, 2 when the suite couldn't start (no sandbox, bad fixtures).
+
+## The checks
+
+| Id | Rule | Spec |
+| --- | --- | --- |
+| `profile` | Capability declared with reason codes, outcomes, window, all three deadlines, `environment: sandbox` and signing keys | 3, 13, 14 |
+| `auth-required` | No token gets 401 `unauthenticated` with a Bearer challenge | 12 |
+| `read-only-scope` | A `:read` token can't open a case: 403 `insufficient_scope` | 12 |
+| `other-buyer-hidden` | Another buyer's order gets 404 `not_found` | 12 |
+| `open` | A new case is `requested`, with one history event and `deadline_at` = created + `respond_minutes` | 5, 6 |
+| `unsupported-reason` | A reason outside the profile gets 422 `unsupported_reason` | 3 |
+| `outside-window` | An order past the window gets 422 `outside_window` | 3 |
+| `invalid-input` | The same line listed twice, or evidence with a malformed hash, gets 422 `invalid_input` | 5, 9, 11 |
+| `business-escalate` | The business can hand a case to a person, recorded with actor `business` | 5 |
+| `invalid-transition` | Accepting with no offer gets 409 `invalid_transition` and the case doesn't change | 5 |
+| `offer-accept-settle` | Offer, 409 `stale_offer` for an old id, accept, settle with a `test_` reference | 5, 7, 8 |
+| `amount-rules` | Partial refund of 0 or the full total, full refund under the total, a replacement with an amount and zero store credit all get 422 `invalid_amount` | 7 |
+| `counter-limit` | The counter after `max_counter_rounds` gets 422 `counter_limit` | 5 |
+| `offer-expiry` | An offer left past `expires_at` expires, and accepting it gets 422 `offer_expired` | 6, 11 |
+| `business-deadline` | A case the business ignores past `respond_minutes` goes to `escalated_to_human` | 6 |
+| `evidence-deadline` | A case where the buyer ignores an info request past `evidence_minutes` expires | 6 |
+| `evidence-loop` | `request_info` needs a note, and evidence sent afterwards returns the case to `requested` | 5, 9 |
+| `withdraw` | Withdraw is terminal; withdrawing again gets 409 | 5 |
+| `escalate` | Escalating without a note gets 422 `missing_note`; with one, the case is `escalated_to_human` | 5 |
+| `replacement-fulfilment` | A replacement can't settle before `begin_fulfilment` | 5, 8 |
+| `order-view` | The buyer can read their order, its substitution report passes the schema, and another buyer's order is 404 | substitution 5, 12 |
+| `webhooks` | Each state change sends one event with a valid RFC 9421 signature from a published key, and a body that passes the schema | 13 |
+
+## The reference merchant passes
+
+`make conform` starts the reference merchant as a sandbox and runs the full suite against it. CI does the same on every push, and `pkg/conform`'s tests also check that a deliberately broken merchant fails.
+
+
+---
+
+URL: https://acrp.dev/docs/mcp/
+
+# The ACRP MCP server
+
+`acrp-mcp` gives any MCP client, such as Claude Desktop, Claude Code or another agent, nine tools for resolving problems with a delivered order. It talks to one merchant on behalf of one buyer, over stdio.
+
+## Install
+
+```
+go install github.com/asinha07/acrp/cmd/acrp-mcp@latest
+```
+
+Or build from this repo with `make build` and use `bin/acrp-mcp`.
+
+## Configure
+
+| Setting | Flag | Environment variable |
+| --- | --- | --- |
+| Merchant base URL | `-merchant` | `ACRP_MERCHANT_URL` |
+| Buyer bearer token | `-token` | `ACRP_TOKEN` |
+
+For Claude Desktop, add this to `claude_desktop_config.json`, using the reference merchant's sandbox:
+
+```json
+{
+  "mcpServers": {
+    "acrp": {
+      "command": "/path/to/acrp-mcp",
+      "env": {
+        "ACRP_MERCHANT_URL": "http://localhost:8080",
+        "ACRP_TOKEN": "test_buyer_alice"
+      }
+    }
+  }
+}
+```
+
+Start the merchant first with `refmerchant -sandbox -addr :8080`.
+
+## Tools
+
+| Tool | Does | Changes anything |
+| --- | --- | --- |
+| `acrp_merchant_info` | Reads the merchant's reasons, outcomes, window and deadlines | No |
+| `acrp_check_order` | Reads an order and checks its substitutions against the user's limits | No |
+| `resolution_open` | Opens a case | Yes |
+| `resolution_get` | Reads a case | No |
+| `resolution_add_evidence` | Sends evidence | Yes |
+| `resolution_accept` | Accepts the current offer | Yes, ends the negotiation |
+| `resolution_counter` | Proposes another outcome | Yes |
+| `resolution_withdraw` | Drops the case | Yes, can't be undone |
+| `resolution_escalate` | Hands the case to a person | Yes, can't be undone |
+
+The tool annotations mark which ones are read-only and which are destructive. The server's instructions and the tool descriptions tell the model to get the user's explicit agreement before accepting, countering, withdrawing or escalating. A client that asks for approval on destructive tools will prompt for those.
+
+Every result carries a short summary in plain words and the full case as structured content. Merchant refusals come back as tool errors with a hint the model can act on, such as "No counters left. The user can accept the current offer, withdraw, or escalate to a person."
+
+## A demo conversation
+
+With the sandbox running, ask Claude:
+
+> My grocery order ord_subst came with different prawns than I ordered. Can you sort it out?
+
+Claude should call `acrp_check_order`, find that line l2 was swapped for an unapproved brand, ask whether to open a case, open it, relay the full refund offer of INR 350.00, and accept only once you say yes.
+
+## Protocol support
+
+The server speaks MCP revisions 2025-11-25, 2025-06-18, 2025-03-26 and 2024-11-05, answering with the client's revision when it knows it. It implements `initialize`, `ping`, `tools/list` and `tools/call`.
+
+
+---
+
+URL: https://acrp.dev/docs/acp-mapping/
+
+# Using ACRP with ACP
+
+ACRP is written as a UCP capability and extension, but nothing in it depends on UCP's checkout. A merchant on the [Agentic Commerce Protocol](https://agenticcommerce.dev) can serve ACRP alongside its ACP endpoints. This page maps the pieces. ACP's own documents are the authority on ACP field names, so check them before relying on anything below.
+
+## What maps to what
+
+| ACRP | ACP | Notes |
+| --- | --- | --- |
+| Case `order_id` | The order created when an ACP checkout session completes | Use the merchant's own order id, the one ACP's order webhooks carry. |
+| Resolution endpoints | No equivalent | Serve `/resolutions` next to the ACP checkout endpoints. ACP covers checkout and order updates, not post-purchase disputes. |
+| Settlement `psp_reference` | The refund in the merchant's payment provider | ACP leaves the payment provider as the merchant's own. When a refund settles, the merchant also sends its usual ACP order update for the refund. |
+| Webhooks | ACP order webhooks | Separate streams. ACRP events carry the full case; ACP events carry the order. A platform links them by order id. |
+| Substitution tolerance | Extra fields on ACP checkout line items | ACP doesn't define substitution limits yet. Until it does, carry `substitution_tolerance` per line and `substitution_policy` on the session as merchant-namespaced fields, and expose the report on the order. |
+| Identity and scopes | However the ACP integration authenticates the agent platform | ACRP needs to know which buyer is acting. Use the platform's existing buyer link and grant it the two ACRP scopes. |
+| `mandate_ref` | The record of what the buyer approved at checkout | Point it at whatever the integration keeps as proof of purchase consent. |
+
+## Discovery
+
+ACP has no `/.well-known/ucp`. An ACP merchant can still publish one that lists only the ACRP capability, its config and its signing keys, so agents discover ACRP the same way whichever checkout protocol the merchant uses. The reference merchant's profile is a working example.
+
+## What to propose to ACP
+
+Two small additions would make this cleaner, and are worth raising as issues on the ACP repo:
+
+1. A standard place on line items for substitution limits.
+2. A pointer from ACP's order object to the post-purchase resolution endpoint, so agents don't need a second discovery step.
+
+
+---
+
+URL: https://acrp.dev/docs/refmerchant-policy/
+
+# Reference merchant policy
+
+The reference merchant decides cases automatically, using a generic set of rules for perishable D2C groceries. These rules aren't part of the ACRP spec. They exist so the demo and the scenario files have realistic behaviour, and any real business replaces them with its own.
+
+All amounts are in paise. The rules live in `pkg/refmerchant/policy.go`.
+
+## Opening a case
+
+| Reason | Evidence needed | Offer |
+| --- | --- | --- |
+| `missing_item` | None | Full refund of the missing lines |
+| `not_delivered` | None if the order was never marked delivered; otherwise a photo or delivery proof | Full refund |
+| `weight_short` | A `weight_reading` with a measurement in g or kg, one line per case | Partial refund in proportion to the shortfall. A shortfall of 5% or less is rejected as within tolerance. |
+| `damaged`, `quality_issue` | A photo | Replacement with no pickup, because perishables aren't collected back |
+| `wrong_item` | A photo | Replacement with pickup of the wrong item |
+| `late_delivery` | None; lateness comes from the order's slot and delivery time | Up to 30 minutes late: rejected. 30 minutes to 2 hours: store credit of 10% of the order. Over 2 hours: 25%. |
+| `substitution_out_of_tolerance` | None; the merchant checks its own substitution report against the user's limits | Full refund of every line in the case that breaks the limits. Rejected if none do. |
+| `changed_mind` | n/a | Not in the profile, so the spec refuses it with `unsupported_reason` |
+
+The business always measures a shortfall against its own declared weight, not the figure the buyer agent sends.
+
+## Counters
+
+- A counter for a replacement is always agreed.
+- For damaged, poor-quality or wrong items, a counter for a refund up to the lines total is always agreed. The buyer can choose money over a replacement.
+- For other reasons, the merchant agrees to a counter up to 25% above its last offer. Above that, it repeats its last offer with the note "This is our best offer."
+- After two counters, the spec refuses a third with `counter_limit`.
+
+## Timing
+
+- Offers are valid for 12 hours.
+- Accepted refunds and store credit settle at once, with references `rfnd_<case>` and `cred_<case>`.
+- Replacements stay in `fulfilling` until the sandbox marks them delivered with `POST /_sandbox/resolutions/{id}/decide` and `{"action": "settle"}`. They then settle with `shp_<case>`.
+- In a sandbox every reference starts with `test_`.
+- Deadlines come from the profile: 4 hours for the business to respond, 24 hours for the buyer agent to send evidence, 72 hours to fulfil.
+
+## Demo orders
+
+| Order | Set up for |
+| --- | --- |
+| `ord_weight` | Chicken breast, 500 g declared |
+| `ord_missing` | Mutton plus three egg packs |
+| `ord_damaged` | Prawns, 250 g |
+| `ord_wrong` | Basa fillet |
+| `ord_late` | Delivered 3 hours after the slot |
+| `ord_ontime` | Delivered 10 minutes after the slot |
+| `ord_undelivered` | Never delivered |
+| `ord_old` | Delivered 72 hours ago, outside the window |
+| `ord_subst` | Three lines filled with substitutions: chicken thigh for breast (inside the limits), a different brand of prawns (outside them), and two of three egg packs (at the quantity floor) |
+| `ord_bob` | Belongs to another buyer, for ownership checks |
+
+## Demo credentials
+
+| Token | Buyer | Scopes |
+| --- | --- | --- |
+| `test_buyer_alice` | Alice, who owns every order except `ord_bob` | read and manage |
+| `test_readonly_alice` | Alice | read only |
+| `test_buyer_bob` | Bob, who owns `ord_bob` | read and manage |
+
+## To tune with real rules
+
+These numbers are placeholders: the 5% weight tolerance, the 30-minute grace period, the 10% and 25% credits, the 25% counter ceiling, and no pickup for perishables. Swap in the real ones, in generic form, before the repo goes public.
+
+## Limits of the reference merchant
+
+It's built to demonstrate and test the protocol, not to run a shop:
+
+- Everything is in memory and lost on restart.
+- Webhook events go to every registered URL, not only the URLs of the buyer who owns the case.
+- Webhooks are sent once, while the request is being handled, with no retries. Section 13 asks real businesses to retry for 24 hours.
+- The business answers instantly. A real one would decide some cases later, which is what the respond deadline is for.
+
+
+---
+
+URL: https://acrp.dev/roadmap/
+
+# Roadmap
+
+ACRP is a draft, maintained part-time. Dates are targets, not promises. The order of the stages matters more than the dates: each one is meant to be useful on its own.
+
+Progress is tracked in [GitHub issues](https://github.com/asinha07/acrp/issues). Feedback on any stage is welcome.
+
+## Done: 0.1 draft (December 2026)
+
+- Resolution capability and substitution tolerance extension, with JSON Schemas
+- Authorisation through UCP identity linking, RFC 9421 signed webhooks, sandbox contract
+- Go state machine, tolerance checker, signing library and client
+- Reference merchant with a perishable-grocery policy
+- Conformance suite with 22 checks, which the reference merchant passes
+- MCP server with nine buyer tools
+- 22 end-to-end scenarios, CI on every push
+- Specs, schemas and guides published at [acrp.dev](https://acrp.dev)
+- Problem statement posted to UCP Discussions: [#1282](https://github.com/Universal-Commerce-Protocol/ucp/discussions/1282)
+
+## 0.2: Align with UCP 2026-08-25 (target: January 2027)
+
+UCP's 2026-08-25 order capability records post-purchase history as `adjustments` (refund, return, credit, price adjustment, dispute, cancellation) and reserves the `dev.ucp.shopping.order:manage` scope for cancellations and returns, but defines no operation that starts one. ACRP should fill that gap without duplicating what UCP now has.
+
+- [ ] Depend on `dev.ucp.shopping.order` 2026-08-25 instead of 2026-04-08
+- [ ] Every settlement adds an order `adjustments` entry, and the case and the adjustment reference each other
+- [ ] Decide on scopes: use `dev.ucp.shopping.order:manage` for buyer actions, or keep ACRP's own scopes and explain why
+- [ ] Add cancellation before dispatch as a case type, since UCP's scope names it
+- [ ] Settle open question 1: a root capability, or an extension of `order`
+- [ ] Take in feedback from [UCP discussion #1282](https://github.com/Universal-Commerce-Protocol/ucp/discussions/1282)
+
+## 0.3: Test it against reality (target: February to March 2027)
+
+- [ ] Replace the reference policy's placeholder numbers with real, generic perishable rules
+- [ ] Replay a set of anonymised real complaints to check that the reason codes and states cover them
+- [ ] Review the UCP Food checkout draft and line substitution tolerance up with it
+- [ ] Guest buyers: a way to prove ownership of an order without identity linking
+- [ ] Reference merchant: persistent storage, webhook retries with backoff, delivery per buyer
+- [ ] Tag a release so `go install ...@v0.3.0` works, and publish `acrp-mcp` to the MCP registry
+
+## 0.4: A second implementation (target: Q2 2027)
+
+A standard is only proven when two independent implementations work together.
+
+- [ ] A second implementation in another stack, such as Java Spring Boot or Node, written from the spec and schemas alone
+- [ ] It passes the conformance suite, and the Go MCP server resolves a case against it
+- [ ] Gaps found on the way go back into the spec
+- [ ] An adapter pattern for businesses that keep their existing returns system
+
+## 0.5: Upstream (target: mid 2027)
+
+- [ ] Propose the resolution capability to UCP through its enhancement process, under whatever namespace the maintainers prefer
+- [ ] Propose the sandbox contract as a general UCP testing convention
+- [ ] Raise substitution limits on line items and a pointer to post-purchase resolution as ACP issues
+
+## 1.0: Stable
+
+- [ ] At least two independent implementations pass conformance
+- [ ] Security review of authorisation, evidence handling and webhook signing
+- [ ] Spec versioning and deprecation policy
+- [ ] Stable Go module API
+
+## Later, if there's demand
+
+- [ ] A binding for UPI-based agent payments once NPCI publishes its agent protocol
+- [ ] Disputes that reach card networks: evidence export in the format issuers expect
+- [ ] Live substitution approval, where the business proposes a swap and waits briefly for the agent

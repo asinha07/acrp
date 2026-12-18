@@ -24,6 +24,8 @@ func cfg() model.Config {
 
 func lines() []model.Line { return []model.Line{{LineID: "l1", Quantity: 1}} }
 
+const goodHash = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+
 func open(t *testing.T, m *Machine) *model.Resolution {
 	t.Helper()
 	r, err := m.Open(OpenInput{
@@ -120,6 +122,22 @@ func TestOpenRules(t *testing.T) {
 		{"outside window", func(in *OpenInput) {}, t0.Add(49 * time.Hour), CodeOutsideWindow},
 		{"no lines", func(in *OpenInput) { in.Lines = nil }, t0, CodeInvalidInput},
 		{"zero quantity", func(in *OpenInput) { in.Lines = []model.Line{{LineID: "l1"}} }, t0, CodeInvalidInput},
+		{"duplicate line", func(in *OpenInput) { in.Lines = []model.Line{{LineID: "l1", Quantity: 1}, {LineID: "l1", Quantity: 1}} }, t0, CodeInvalidInput},
+		{"unknown evidence type", func(in *OpenInput) {
+			in.Evidence = []model.Evidence{{Type: "selfie", URI: "https://x/e.jpg", SHA256: goodHash, CapturedAt: t0}}
+		}, t0, CodeInvalidInput},
+		{"relative evidence uri", func(in *OpenInput) {
+			in.Evidence = []model.Evidence{{Type: "photo", URI: "e.jpg", SHA256: goodHash, CapturedAt: t0}}
+		}, t0, CodeInvalidInput},
+		{"bad evidence hash", func(in *OpenInput) {
+			in.Evidence = []model.Evidence{{Type: "photo", URI: "https://x/e.jpg", SHA256: "ab", CapturedAt: t0}}
+		}, t0, CodeInvalidInput},
+		{"evidence without time", func(in *OpenInput) {
+			in.Evidence = []model.Evidence{{Type: "photo", URI: "https://x/e.jpg", SHA256: goodHash}}
+		}, t0, CodeInvalidInput},
+		{"bad measurement unit", func(in *OpenInput) {
+			in.Evidence = []model.Evidence{{Type: "weight_reading", URI: "https://x/e.jpg", SHA256: goodHash, CapturedAt: t0, Measurement: &model.Measurement{Value: 400, Unit: "lbs"}}}
+		}, t0, CodeInvalidInput},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -189,7 +207,7 @@ func TestInfoLoopAndNotes(t *testing.T) {
 	if !r.DeadlineAt.Equal(t0.Add(1440 * time.Minute)) {
 		t.Fatalf("evidence deadline %v", r.DeadlineAt)
 	}
-	ev := model.Evidence{Type: "weight_reading", URI: "https://x/e.jpg", SHA256: "ab", CapturedAt: t0}
+	ev := model.Evidence{Type: "weight_reading", URI: "https://x/e.jpg", SHA256: goodHash, CapturedAt: t0}
 	must(t, m.AddEvidence(r, []model.Evidence{ev}, t0.Add(time.Hour)))
 	if r.State != model.StateRequested || len(r.Evidence) != 1 {
 		t.Fatalf("state %s evidence %d", r.State, len(r.Evidence))

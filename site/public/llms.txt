@@ -1,0 +1,29 @@
+# ACRP: Agentic Commerce Resolution Protocol
+
+> ACRP is an open draft protocol for what happens after an AI agent buys something. A buyer's agent opens a case about a delivered order (missing item, short weight, damage, wrong item, late or no delivery, an unapproved substitution), the business answers with an offer (full or partial refund, replacement, store credit), and both sides settle it under shared rules with deadlines on every step. A companion extension lets users pre-approve substitutions at checkout. ACRP is written as a Universal Commerce Protocol (UCP) capability, works next to Agentic Commerce Protocol (ACP) checkouts, and never moves money itself. Apache 2.0.
+
+Key facts:
+
+- Capability name: `dev.acrp.shopping.resolution`; extension name: `dev.acrp.shopping.substitution`; spec version 2026-12-18
+- Case states: requested, info_needed, offered, countered, accepted, fulfilling, settled, rejected, withdrawn, expired, escalated_to_human
+- Reference implementation in Go, a 22-check conformance suite, and an MCP server with nine buyer tools (`go install github.com/asinha07/acrp/cmd/acrp-mcp@latest`)
+- Source: https://github.com/asinha07/acrp
+
+## Specifications
+- [Resolution capability](https://acrp.dev/2026-12-18/specification/resolution.md): How a buyer's AI agent and a business open, negotiate and settle returns, refunds, replacements and store credit after an agentic commerce order.
+- [Substitution tolerance extension](https://acrp.dev/2026-12-18/specification/substitution.md): Let users pre-approve alternate products, price limits and weight bands at checkout, so AI shopping agents handle grocery substitutions safely.
+- [Resolution JSON Schema](https://acrp.dev/2026-12-18/schemas/shopping/resolution.json)
+- [Substitution JSON Schema](https://acrp.dev/2026-12-18/schemas/shopping/substitution.json)
+
+## Guides
+- [Adopting ACRP](https://acrp.dev/docs/adopting.md): How businesses and AI agent builders adopt ACRP for post-purchase returns and refunds: endpoints, Go library, adapters and conformance.
+- [Conformance](https://acrp.dev/docs/conformance.md): 22 checks every agentic commerce resolution implementation must pass: transitions, errors, deadlines, auth and signed webhooks.
+- [The MCP server](https://acrp.dev/docs/mcp.md): Set up the ACRP MCP server so Claude or any MCP client can resolve returns, refunds and substitutions with merchants for a user.
+- [Using ACRP with ACP](https://acrp.dev/docs/acp-mapping.md): How to use ACRP post-purchase resolution next to an Agentic Commerce Protocol (ACP) checkout from OpenAI and Stripe.
+- [Reference merchant policy](https://acrp.dev/docs/refmerchant-policy.md): Decision rules of the ACRP reference merchant for perishable grocery returns, refunds, late deliveries and substitutions.
+- [Roadmap](https://acrp.dev/roadmap.md): ACRP roadmap: aligning with UCP 2026-08-25, testing against real cases, a second implementation and proposals upstream.
+
+## Optional
+
+- [Full text of every spec and guide](https://acrp.dev/llms-full.txt)
+- [Source code and issues](https://github.com/asinha07/acrp)

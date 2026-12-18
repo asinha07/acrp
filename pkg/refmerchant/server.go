@@ -483,6 +483,11 @@ func (s *Server) sbReset(w http.ResponseWriter, r *http.Request) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	// Every run starts from the same moment, so scenarios and conformance
+	// runs see the same dates however many ran before them.
+	if fc, ok := s.opt.Clock.(*FakeClock); ok {
+		fc.Reset()
+	}
 	s.reset(b.AutoDecide == nil || *b.AutoDecide)
 	writeJSON(w, http.StatusOK, map[string]any{"now": s.opt.Clock.Now(), "auto_decide": s.autoDecide})
 }
@@ -593,6 +598,8 @@ func (s *Server) sbDecide(w http.ResponseWriter, r *http.Request) {
 		err = s.m.Reject(c, b.Note, now)
 	case "begin_fulfilment":
 		err = s.m.BeginFulfilment(c, now)
+	case "escalate":
+		err = s.m.Escalate(c, model.ActorBusiness, b.Note, now)
 	case "settle":
 		if c.Offer == nil {
 			err = &statemachine.Error{Code: statemachine.CodeInvalidTransition, Msg: "no accepted offer to settle"}
@@ -600,7 +607,7 @@ func (s *Server) sbDecide(w http.ResponseWriter, r *http.Request) {
 		}
 		err = s.m.Settle(c, s.settlement(c, now), now)
 	default:
-		writeErr(w, http.StatusBadRequest, "bad_action", "action must be offer, request_info, reject, begin_fulfilment or settle")
+		writeErr(w, http.StatusBadRequest, "bad_action", "action must be offer, request_info, reject, begin_fulfilment, settle or escalate")
 		return
 	}
 	if err != nil {

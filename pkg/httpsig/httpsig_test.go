@@ -95,3 +95,21 @@ func TestHeadersLookRight(t *testing.T) {
 		t.Fatalf("JWK %+v", j)
 	}
 }
+
+func TestLoadOrCreateKeyPersists(t *testing.T) {
+	path := t.TempDir() + "/key.pem"
+	a, err := LoadOrCreateKey(path, "k")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := LoadOrCreateKey(path, "k")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a.PublicJWK() != b.PublicJWK() {
+		t.Fatal("reloaded key differs from the one created")
+	}
+	if _, err := LoadOrCreateKey(t.TempDir(), "k"); err == nil {
+		t.Fatal("a directory is not a key file")
+	}
+}

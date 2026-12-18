@@ -13,11 +13,14 @@ import (
 	"crypto/elliptic"
 	"crypto/rand"
 	"crypto/sha256"
+	"crypto/x509"
 	"encoding/base64"
+	"encoding/pem"
 	"errors"
 	"fmt"
 	"math/big"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -59,6 +62,44 @@ func NewKey(id string) (*Key, error) {
 		return nil, err
 	}
 	return &Key{ID: id, Priv: k}, nil
+}
+
+// LoadOrCreateKey reads a PEM-encoded EC P-256 private key from path, or
+// creates one there (mode 0600) when the file doesn't exist. Keeping the key
+// on disk means the key published in the profile survives restarts, so
+// receivers that cache it keep verifying webhooks.
+func LoadOrCreateKey(path, id string) (*Key, error) {
+	raw, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		k, err := NewKey(id)
+		if err != nil {
+			return nil, err
+		}
+		der, err := x509.MarshalECPrivateKey(k.Priv)
+		if err != nil {
+			return nil, err
+		}
+		pemBytes := pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: der})
+		if err := os.WriteFile(path, pemBytes, 0o600); err != nil {
+			return nil, err
+		}
+		return k, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	block, _ := pem.Decode(raw)
+	if block == nil {
+		return nil, fmt.Errorf("%s: no PEM block", path)
+	}
+	priv, err := x509.ParseECPrivateKey(block.Bytes)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	if priv.Curve != elliptic.P256() {
+		return nil, fmt.Errorf("%s: key must be P-256 for ES256", path)
+	}
+	return &Key{ID: id, Priv: priv}, nil
 }
 
 // PublicJWK returns the key in the form published in /.well-known/ucp.

@@ -10,9 +10,9 @@ Progress is tracked in [GitHub issues](https://github.com/asinha07/acrp/issues).
 - Authorisation through UCP identity linking, RFC 9421 signed webhooks, sandbox contract
 - Go state machine, tolerance checker, signing library and client
 - Reference merchant with a perishable-grocery policy
-- Conformance suite with 20 checks, which the reference merchant passes
+- Conformance suite with 22 checks, which the reference merchant passes
 - MCP server with nine buyer tools
-- 21 end-to-end scenarios, CI on every push
+- 22 end-to-end scenarios, CI on every push
 - Specs, schemas and guides published at [acrp.dev](https://acrp.dev)
 - Problem statement posted to UCP Discussions: [#1282](https://github.com/Universal-Commerce-Protocol/ucp/discussions/1282)
 

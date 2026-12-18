@@ -285,10 +285,11 @@ func describe(err error) error {
 		"unsupported_reason":  "The merchant doesn't handle this kind of problem. Check acrp_merchant_info.",
 		"unsupported_outcome": "The merchant doesn't offer that outcome. Check acrp_merchant_info.",
 	}[ae.Code]
+	msg := strings.TrimRight(ae.Message, ". ")
 	if hint == "" {
-		return fmt.Errorf("merchant refused (%s): %s", ae.Code, ae.Message)
+		return fmt.Errorf("merchant refused (%s): %s.", ae.Code, msg)
 	}
-	return fmt.Errorf("merchant refused (%s): %s %s", ae.Code, ae.Message, hint)
+	return fmt.Errorf("merchant refused (%s): %s. %s", ae.Code, msg, hint)
 }
 
 // Money formats minor units with the currency code.

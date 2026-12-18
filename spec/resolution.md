@@ -125,6 +125,8 @@ The business sends `resolution.settled` when the reference exists in its own sys
 
 Evidence items carry a `type` (`photo`, `weight_reading`, `delivery_proof`, `chat_log`, `other`), a `uri`, a `sha256` of the content, and `captured_at`. The hash lets either side prove later that the evidence wasn't changed.
 
+Evidence that breaks these rules MUST be refused with `invalid_input`, so nothing stored is unverifiable later.
+
 An evidence item MAY carry a `measurement` with a `value`, a `unit` (`g`, `kg`, `ml`, `l`, `count`, `minutes`) and an optional `declared_value`. This lets a business act on a reading without a person looking at a photo. A `weight_reading` SHOULD carry one.
 
 A case MAY carry `mandate_ref`, a pointer to the record of what the user approved at purchase (an AP2 mandate or a comparable intent record). Businesses SHOULD use it when judging `wrong_item` and substitution cases.
@@ -154,6 +156,7 @@ The same buyer actions are exposed as tools named `resolution_open`, `resolution
 | Code | When |
 | --- | --- |
 | `invalid_transition` | The action isn't allowed in the current state, or by this actor |
+| `invalid_input` | Missing or malformed fields: no lines, a line repeated or above the ordered quantity, a zero quantity, or evidence that breaks section 9 |
 | `unsupported_reason` | Reason code not in the profile |
 | `unsupported_outcome` | Outcome not in the profile |
 | `outside_window` | Case opened after `window_hours` |
@@ -225,7 +228,7 @@ A sandbox MUST also serve these endpoints, which a production endpoint MUST NOT 
 | Method and path | Does |
 | --- | --- |
 | `GET /_sandbox/fixtures` | Returns test credentials and fixture orders (below) |
-| `POST /_sandbox/reset` | Clears all cases. Body `{"auto_decide": true \| false}` turns the business's own decision logic on or off. |
+| `POST /_sandbox/reset` | Clears all cases and returns the sandbox clock to its starting time. Body `{"auto_decide": true \| false}` turns the business's own decision logic on or off. |
 | `POST /_sandbox/clock` | Body `{"advance": "5h"}` moves the sandbox clock forward and applies deadline rules |
 | `POST /_sandbox/resolutions/{id}/decide` | Makes the business's next move by hand (below) |
 | `POST /_sandbox/webhooks` | Body `{"url": "..."}` registers a webhook URL for the fixture buyer |
@@ -255,6 +258,7 @@ The `decide` body names one business action and its inputs:
 { "action": "reject", "note": "..." }
 { "action": "begin_fulfilment" }
 { "action": "settle" }
+{ "action": "escalate", "note": "..." }
 ```
 
 For `settle`, the sandbox fills in a `test_` reference of the right kind. With `auto_decide` off, the business never acts on its own, so a tester can drive every transition and check the rules in sections 5 to 8 whatever the business's real policy is.

@@ -5,8 +5,21 @@ const layout = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{.Title}} · ACRP</title>
-<meta name="description" content="{{.Title}}, part of ACRP, the Agentic Commerce Resolution Protocol.">
+<title>{{.Title}} · ACRP, the Agentic Commerce Resolution Protocol</title>
+<meta name="description" content="{{.Desc}}">
+<link rel="canonical" href="{{.Canonical}}">
+<link rel="alternate" type="text/markdown" href="{{.Markdown}}">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="ACRP">
+<meta property="og:title" content="{{.Title}} · ACRP">
+<meta property="og:description" content="{{.Desc}}">
+<meta property="og:url" content="{{.Canonical}}">
+<meta property="og:image" content="https://acrp.dev/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{.Title}} · ACRP">
+<meta name="twitter:description" content="{{.Desc}}">
+<meta name="twitter:image" content="https://acrp.dev/og.png">
+<script type="application/ld+json">{{.LD}}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

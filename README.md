@@ -23,9 +23,9 @@ Draft 0.1, namespace `dev.acrp`. The specs and schemas are published at [acrp.de
 | `pkg/httpsig` | RFC 9421 signing and verification with ES256 JWKs, for webhooks |
 | `pkg/client` | Go client for the REST binding |
 | `pkg/refmerchant`, `cmd/refmerchant` | Reference business: REST API, auth, signed webhooks, sandbox, a perishable-grocery decision policy |
-| `pkg/conform`, `cmd/acrp-conform` | Conformance suite: 20 checks any implementation must pass |
+| `pkg/conform`, `cmd/acrp-conform` | Conformance suite: 22 checks any implementation must pass |
 | `pkg/buyermcp`, `cmd/acrp-mcp` | MCP server that gives Claude or any MCP client nine tools to resolve orders |
-| `pkg/scenario`, `cmd/scenarios`, `examples/scenarios` | 21 end-to-end scenarios in YAML |
+| `pkg/scenario`, `cmd/scenarios`, `examples/scenarios` | 22 end-to-end scenarios in YAML |
 | `docs/` | How to adopt it, ACP mapping, conformance, MCP set-up, reference policy |
 
 ## Try it in two minutes

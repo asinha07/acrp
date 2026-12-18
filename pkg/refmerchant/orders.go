@@ -17,12 +17,20 @@ func (RealClock) Now() time.Time { return time.Now().UTC() }
 
 // FakeClock only moves when told to.
 type FakeClock struct {
-	mu sync.Mutex
-	t  time.Time
+	mu    sync.Mutex
+	t     time.Time
+	start time.Time
 }
 
 // NewFakeClock starts a fake clock at t.
-func NewFakeClock(t time.Time) *FakeClock { return &FakeClock{t: t} }
+func NewFakeClock(t time.Time) *FakeClock { return &FakeClock{t: t, start: t} }
+
+// Reset returns the clock to where it started.
+func (c *FakeClock) Reset() {
+	c.mu.Lock()
+	c.t = c.start
+	c.mu.Unlock()
+}
 
 func (c *FakeClock) Now() time.Time {
 	c.mu.Lock()

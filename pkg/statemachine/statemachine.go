@@ -5,6 +5,8 @@ package statemachine
 
 import (
 	"fmt"
+	"net/url"
+	"regexp"
 	"slices"
 	"time"
 
@@ -75,6 +77,9 @@ func (m *Machine) Open(in OpenInput, now time.Time) (*model.Resolution, error) {
 	if err := checkLines(in.Lines); err != nil {
 		return nil, err
 	}
+	if err := checkEvidence(in.Evidence); err != nil {
+		return nil, err
+	}
 	if !slices.Contains(m.Cfg.ReasonCodes, in.ReasonCode) {
 		return nil, fail(CodeUnsupportedReason, "reason %q not in profile", in.ReasonCode)
 	}
@@ -106,6 +111,9 @@ func (m *Machine) AddEvidence(r *model.Resolution, ev []model.Evidence, now time
 	}
 	if len(ev) == 0 {
 		return fail(CodeInvalidInput, "at least one evidence item is required")
+	}
+	if err := checkEvidence(ev); err != nil {
+		return err
 	}
 	r.Evidence = append(r.Evidence, ev...)
 	if r.State == model.StateInfoNeeded {
@@ -319,9 +327,47 @@ func checkLines(lines []model.Line) error {
 	if len(lines) == 0 {
 		return fail(CodeInvalidInput, "at least one line is required")
 	}
+	seen := make(map[string]bool, len(lines))
 	for _, l := range lines {
 		if l.LineID == "" || l.Quantity < 1 {
 			return fail(CodeInvalidInput, "each line needs a line_id and quantity of at least 1")
+		}
+		// A repeated line would let a case claim more units than were ordered.
+		if seen[l.LineID] {
+			return fail(CodeInvalidInput, "line %s appears more than once; give its total quantity once", l.LineID)
+		}
+		seen[l.LineID] = true
+	}
+	return nil
+}
+
+var (
+	evidenceTypes    = []string{"photo", "weight_reading", "delivery_proof", "chat_log", "other"}
+	measurementUnits = []string{"g", "kg", "ml", "l", "count", "minutes"}
+	sha256Hex        = regexp.MustCompile(`^[a-f0-9]{64}$`)
+)
+
+// checkEvidence enforces the evidence rules in spec section 9 and the schema,
+// so a business never stores evidence it couldn't later verify.
+func checkEvidence(ev []model.Evidence) error {
+	for i, e := range ev {
+		if !slices.Contains(evidenceTypes, e.Type) {
+			return fail(CodeInvalidInput, "evidence %d: type %q must be one of %v", i, e.Type, evidenceTypes)
+		}
+		u, err := url.Parse(e.URI)
+		if err != nil || u.Scheme == "" || u.Host == "" {
+			return fail(CodeInvalidInput, "evidence %d: uri must be an absolute URL", i)
+		}
+		if !sha256Hex.MatchString(e.SHA256) {
+			return fail(CodeInvalidInput, "evidence %d: sha256 must be 64 lowercase hex characters", i)
+		}
+		if e.CapturedAt.IsZero() {
+			return fail(CodeInvalidInput, "evidence %d: captured_at is required", i)
+		}
+		if m := e.Measurement; m != nil {
+			if !slices.Contains(measurementUnits, m.Unit) || m.Value < 0 || m.DeclaredValue < 0 {
+				return fail(CodeInvalidInput, "evidence %d: measurement needs a value of 0 or more and a unit in %v", i, measurementUnits)
+			}
 		}
 	}
 	return nil

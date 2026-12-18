@@ -3,8 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Resolution capability · ACRP</title>
-<meta name="description" content="Resolution capability, part of ACRP, the Agentic Commerce Resolution Protocol.">
+<title>Resolution capability · ACRP, the Agentic Commerce Resolution Protocol</title>
+<meta name="description" content="How a buyer&#39;s AI agent and a business open, negotiate and settle returns, refunds, replacements and store credit after an agentic commerce order.">
+<link rel="canonical" href="https://acrp.dev/2026-12-18/specification/resolution/">
+<link rel="alternate" type="text/markdown" href="/2026-12-18/specification/resolution.md">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="ACRP">
+<meta property="og:title" content="Resolution capability · ACRP">
+<meta property="og:description" content="How a buyer&#39;s AI agent and a business open, negotiate and settle returns, refunds, replacements and store credit after an agentic commerce order.">
+<meta property="og:url" content="https://acrp.dev/2026-12-18/specification/resolution/">
+<meta property="og:image" content="https://acrp.dev/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Resolution capability · ACRP">
+<meta name="twitter:description" content="How a buyer&#39;s AI agent and a business open, negotiate and settle returns, refunds, replacements and store credit after an agentic commerce order.">
+<meta name="twitter:image" content="https://acrp.dev/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","about":["Agentic commerce","Returns and refunds","AI shopping agents","Universal Commerce Protocol"],"author":{"@type":"Person","name":"Aman Sinha","url":"https://github.com/asinha07"},"datePublished":"2026-12-18","description":"How a buyer's AI agent and a business open, negotiate and settle returns, refunds, replacements and store credit after an agentic commerce order.","headline":"Resolution capability","inLanguage":"en","isBasedOn":"https://github.com/asinha07/acrp/blob/main/spec/resolution.md","isPartOf":{"@type":"WebSite","name":"ACRP","url":"https://acrp.dev/"},"license":"https://www.apache.org/licenses/LICENSE-2.0","mainEntityOfPage":"https://acrp.dev/2026-12-18/specification/resolution/","url":"https://acrp.dev/2026-12-18/specification/resolution/","version":"2026-12-18"}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -319,6 +332,7 @@
 <p>The business sends <code>resolution.settled</code> when the reference exists in its own system. A platform SHOULD treat a settlement as a claim it can show the user, and MAY check it against the payment rail when it has access.</p>
 <h2 id="9-evidence">9. Evidence</h2>
 <p>Evidence items carry a <code>type</code> (<code>photo</code>, <code>weight_reading</code>, <code>delivery_proof</code>, <code>chat_log</code>, <code>other</code>), a <code>uri</code>, a <code>sha256</code> of the content, and <code>captured_at</code>. The hash lets either side prove later that the evidence wasn't changed.</p>
+<p>Evidence that breaks these rules MUST be refused with <code>invalid_input</code>, so nothing stored is unverifiable later.</p>
 <p>An evidence item MAY carry a <code>measurement</code> with a <code>value</code>, a <code>unit</code> (<code>g</code>, <code>kg</code>, <code>ml</code>, <code>l</code>, <code>count</code>, <code>minutes</code>) and an optional <code>declared_value</code>. This lets a business act on a reading without a person looking at a photo. A <code>weight_reading</code> SHOULD carry one.</p>
 <p>A case MAY carry <code>mandate_ref</code>, a pointer to the record of what the user approved at purchase (an AP2 mandate or a comparable intent record). Businesses SHOULD use it when judging <code>wrong_item</code> and substitution cases.</p>
 <h2 id="10-bindings">10. Bindings</h2>
@@ -376,6 +390,10 @@
 <tr>
 <td><code>invalid_transition</code></td>
 <td>The action isn't allowed in the current state, or by this actor</td>
+</tr>
+<tr>
+<td><code>invalid_input</code></td>
+<td>Missing or malformed fields: no lines, a line repeated or above the ordered quantity, a zero quantity, or evidence that breaks section 9</td>
 </tr>
 <tr>
 <td><code>unsupported_reason</code></td>
@@ -493,7 +511,7 @@
 </tr>
 <tr>
 <td><code>POST /_sandbox/reset</code></td>
-<td>Clears all cases. Body <code>{&quot;auto_decide&quot;: true | false}</code> turns the business's own decision logic on or off.</td>
+<td>Clears all cases and returns the sandbox clock to its starting time. Body <code>{&quot;auto_decide&quot;: true | false}</code> turns the business's own decision logic on or off.</td>
 </tr>
 <tr>
 <td><code>POST /_sandbox/clock</code></td>
@@ -530,6 +548,7 @@
 { &quot;action&quot;: &quot;reject&quot;, &quot;note&quot;: &quot;...&quot; }
 { &quot;action&quot;: &quot;begin_fulfilment&quot; }
 { &quot;action&quot;: &quot;settle&quot; }
+{ &quot;action&quot;: &quot;escalate&quot;, &quot;note&quot;: &quot;...&quot; }
 </code></pre>
 <p>For <code>settle</code>, the sandbox fills in a <code>test_</code> reference of the right kind. With <code>auto_decide</code> off, the business never acts on its own, so a tester can drive every transition and check the rules in sections 5 to 8 whatever the business's real policy is.</p>
 <h2 id="15-open-questions">15. Open questions</h2>

@@ -30,24 +30,36 @@ import (
 // Version is the spec version the site publishes.
 const Version = "2026-12-18"
 
-const repo = "https://github.com/asinha07/acrp"
+const (
+	repo = "https://github.com/asinha07/acrp"
+	site = "https://acrp.dev"
+)
 
 type page struct {
 	Src   string // repo-relative Markdown source
 	URL   string // site path, ending in /
 	Title string
 	Kind  string // "Specification" or "Guide"
+	Desc  string // meta description, under about 160 characters
 }
 
 var pages = []page{
-	{"spec/resolution.md", "/" + Version + "/specification/resolution/", "Resolution capability", "Specification"},
-	{"spec/substitution.md", "/" + Version + "/specification/substitution/", "Substitution tolerance extension", "Specification"},
-	{"docs/adopting.md", "/docs/adopting/", "Adopting ACRP", "Guide"},
-	{"docs/conformance.md", "/docs/conformance/", "Conformance", "Guide"},
-	{"docs/mcp.md", "/docs/mcp/", "The MCP server", "Guide"},
-	{"docs/acp-mapping.md", "/docs/acp-mapping/", "Using ACRP with ACP", "Guide"},
-	{"docs/refmerchant-policy.md", "/docs/refmerchant-policy/", "Reference merchant policy", "Guide"},
-	{"ROADMAP.md", "/roadmap/", "Roadmap", "Guide"},
+	{"spec/resolution.md", "/" + Version + "/specification/resolution/", "Resolution capability", "Specification",
+		"How a buyer's AI agent and a business open, negotiate and settle returns, refunds, replacements and store credit after an agentic commerce order."},
+	{"spec/substitution.md", "/" + Version + "/specification/substitution/", "Substitution tolerance extension", "Specification",
+		"Let users pre-approve alternate products, price limits and weight bands at checkout, so AI shopping agents handle grocery substitutions safely."},
+	{"docs/adopting.md", "/docs/adopting/", "Adopting ACRP", "Guide",
+		"How businesses and AI agent builders adopt ACRP for post-purchase returns and refunds: endpoints, Go library, adapters and conformance."},
+	{"docs/conformance.md", "/docs/conformance/", "Conformance", "Guide",
+		"22 checks every agentic commerce resolution implementation must pass: transitions, errors, deadlines, auth and signed webhooks."},
+	{"docs/mcp.md", "/docs/mcp/", "The MCP server", "Guide",
+		"Set up the ACRP MCP server so Claude or any MCP client can resolve returns, refunds and substitutions with merchants for a user."},
+	{"docs/acp-mapping.md", "/docs/acp-mapping/", "Using ACRP with ACP", "Guide",
+		"How to use ACRP post-purchase resolution next to an Agentic Commerce Protocol (ACP) checkout from OpenAI and Stripe."},
+	{"docs/refmerchant-policy.md", "/docs/refmerchant-policy/", "Reference merchant policy", "Guide",
+		"Decision rules of the ACRP reference merchant for perishable grocery returns, refunds, late deliveries and substitutions."},
+	{"ROADMAP.md", "/roadmap/", "Roadmap", "Guide",
+		"ACRP roadmap: aligning with UCP 2026-08-25, testing against real cases, a second implementation and proposals upstream."},
 }
 
 func main() {
@@ -74,8 +86,10 @@ func main() {
 		must(tmpl.Execute(&buf, map[string]any{
 			"Title": p.Title, "Kind": p.Kind, "Body": template.HTML(body), "TOC": toc,
 			"Source": repo + "/blob/main/" + p.Src, "Version": Version, "Pages": pages, "URL": p.URL,
+			"Desc": p.Desc, "Canonical": site + p.URL, "Markdown": mdURL(p.URL), "LD": jsonLD(p),
 		}))
 		write(out, p.URL+"index.html", buf.Bytes())
+		write(out, mdURL(p.URL), src)
 		// Unversioned alias for the latest spec.
 		if strings.HasPrefix(p.URL, "/"+Version+"/") {
 			write(out, strings.TrimPrefix(p.URL, "/"+Version)+"index.html", buf.Bytes())
@@ -90,6 +104,7 @@ func main() {
 	b, err := os.ReadFile(filepath.Join(root, "spec", "profile.example.json"))
 	must(err)
 	write(out, "/"+Version+"/examples/profile.json", b)
+	writeDiscovery(root, out)
 	fmt.Println("site built in", out)
 }
 

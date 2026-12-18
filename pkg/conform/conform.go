@@ -365,6 +365,40 @@ var checks = []Check{
 		return wantErr(err, 422, "outside_window")
 	}},
 
+	{"invalid-input", "Repeated lines and malformed evidence are refused", "5, 9, 11", func(ctx context.Context, e *env) (Status, string) {
+		o := e.order("recent")
+		l := o.Lines[0]
+		_, err := e.buyer.Open(ctx, client.OpenRequest{OrderID: o.OrderID, ReasonCode: e.reason(),
+			Lines: []model.Line{{LineID: l.LineID, Quantity: 1}, {LineID: l.LineID, Quantity: 1}}})
+		if st, d := wantErr(err, 422, "invalid_input"); st != Pass {
+			return st, "the same line twice: " + d
+		}
+		_, err = e.buyer.Open(ctx, client.OpenRequest{OrderID: o.OrderID, ReasonCode: e.reason(),
+			Lines:    []model.Line{{LineID: l.LineID, Quantity: 1}},
+			Evidence: []model.Evidence{{Type: "photo", URI: "https://conformance.acrp.dev/e/1.jpg", SHA256: "not-a-hash", CapturedAt: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)}}})
+		if st, d := wantErr(err, 422, "invalid_input"); st != Pass {
+			return st, "evidence with a malformed sha256: " + d
+		}
+		return Pass, ""
+	}},
+
+	{"business-escalate", "The business can hand a case to a person", "5", func(ctx context.Context, e *env) (Status, string) {
+		c, _, err := e.openRecent(ctx)
+		if err != nil {
+			return Fail, err.Error()
+		}
+		if c, err = e.decide(ctx, c.ID, map[string]any{"action": "escalate", "note": "conformance: needs a person"}); err != nil {
+			return Fail, err.Error()
+		}
+		if c.State != model.StateEscalatedToHuman {
+			return failf("state %s, want escalated_to_human", c.State)
+		}
+		if last := c.History[len(c.History)-1]; last.Actor != model.ActorBusiness {
+			return failf("escalation recorded with actor %s, want business", last.Actor)
+		}
+		return Pass, ""
+	}},
+
 	{"invalid-transition", "A refused action leaves the case unchanged", "5", func(ctx context.Context, e *env) (Status, string) {
 		c, _, err := e.openRecent(ctx)
 		if err != nil {

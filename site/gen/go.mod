@@ -1,5 +1,5 @@
 module github.com/asinha07/acrp/site/gen
 
-go 1.24.7
+go 1.22
 
 require github.com/yuin/goldmark v1.8.8

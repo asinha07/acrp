@@ -3,15 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ACRP: the Agentic Commerce Resolution Protocol</title>
-<meta name="description" content="An open protocol for what happens after an AI agent buys something: refunds, replacements and substitutions, settled between the buyer's agent and the business.">
+<title>ACRP: open protocol for AI agent returns, refunds and substitutions</title>
+<meta name="description" content="ACRP, the Agentic Commerce Resolution Protocol, is an open draft standard for what happens after an AI agent buys something: returns, refunds, replacements and substitutions, settled between the buyer's agent and the business.">
 <link rel="canonical" href="https://acrp.dev/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<meta property="og:title" content="ACRP: the Agentic Commerce Resolution Protocol">
-<meta property="og:description" content="An open protocol for refunds, replacements and substitutions between a buyer's AI agent and the business.">
-<meta property="og:url" content="https://acrp.dev/">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="LLM-readable summary">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="ACRP">
+<meta property="og:title" content="ACRP: the Agentic Commerce Resolution Protocol">
+<meta property="og:description" content="An open protocol for returns, refunds, replacements and substitutions between a buyer's AI agent and the business.">
+<meta property="og:url" content="https://acrp.dev/">
+<meta property="og:image" content="https://acrp.dev/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ACRP: the Agentic Commerce Resolution Protocol">
+<meta name="twitter:description" content="An open protocol for returns, refunds, replacements and substitutions between a buyer's AI agent and the business.">
+<meta name="twitter:image" content="https://acrp.dev/og.png">
 <meta name="theme-color" content="#F5F2EA">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+{"@type":"WebSite","@id":"https://acrp.dev/#site","name":"ACRP","alternateName":"Agentic Commerce Resolution Protocol","url":"https://acrp.dev/","inLanguage":"en"},
+{"@type":"SoftwareSourceCode","name":"ACRP: Agentic Commerce Resolution Protocol","description":"Open draft protocol, JSON Schemas and Go reference implementation for post-purchase returns, refunds, replacements and substitutions in agentic commerce, with a conformance suite and an MCP server.","codeRepository":"https://github.com/asinha07/acrp","programmingLanguage":"Go","license":"https://www.apache.org/licenses/LICENSE-2.0","author":{"@type":"Person","name":"Aman Sinha","url":"https://github.com/asinha07"},"keywords":"agentic commerce, AI shopping agents, returns, refunds, substitutions, UCP, ACP, MCP, protocol","url":"https://acrp.dev/"},
+{"@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"What is ACRP?","acceptedAnswer":{"@type":"Answer","text":"ACRP, the Agentic Commerce Resolution Protocol, is an open draft standard that lets a buyer's AI agent and a business resolve problems with a delivered order: the agent opens a case, the business offers a refund, replacement or store credit, and both settle it under shared rules with deadlines."}},
+{"@type":"Question","name":"How does ACRP relate to UCP and ACP?","acceptedAnswer":{"@type":"Answer","text":"ACRP is written as a Universal Commerce Protocol (UCP) capability and extension, and can run next to an Agentic Commerce Protocol (ACP) checkout. UCP and ACP cover discovery and checkout; ACRP covers what happens after delivery."}},
+{"@type":"Question","name":"Does ACRP move money?","acceptedAnswer":{"@type":"Answer","text":"No. A settlement points at the refund in the business's own payment provider, or at the replacement shipment."}},
+{"@type":"Question","name":"How can an AI agent use ACRP?","acceptedAnswer":{"@type":"Answer","text":"Through the REST binding, or through the ACRP MCP server, which gives Claude or any MCP client nine tools to check orders and open, negotiate and settle cases."}}
+]}
+]}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -92,7 +113,7 @@
       <div class="steps">
         <div><div><p>Start the reference merchant as a sandbox.</p><pre><code>git clone https://github.com/asinha07/acrp && cd acrp
 go run ./cmd/refmerchant -sandbox -addr :8080</code></pre></div></div>
-        <div><div><p>Check it against all 20 conformance rules, signed webhooks included.</p><pre><code>go run ./cmd/acrp-conform -base http://localhost:8080 \
+        <div><div><p>Check it against all 22 conformance rules, signed webhooks included.</p><pre><code>go run ./cmd/acrp-conform -base http://localhost:8080 \
   -webhook-listen :9099 -webhook-url http://localhost:9099/acrp</code></pre></div></div>
         <div><div><p>Give Claude the nine buyer tools and ask it to sort out a bad order.</p><pre><code>go install github.com/asinha07/acrp/cmd/acrp-mcp@latest
 # then add acrp-mcp to your MCP client with
@@ -105,10 +126,22 @@ go run ./cmd/refmerchant -sandbox -addr :8080</code></pre></div></div>
     <div class="wrap">
       <h2>Built to be adopted, and checked.</h2>
       <div class="cards">
-        <div class="card"><h3>Conformance suite</h3><p>Twenty checks every implementation must pass, driven through a standard sandbox, so results don't depend on anyone's refund policy.</p><a href="/docs/conformance/">How conformance works</a></div>
+        <div class="card"><h3>Conformance suite</h3><p>Twenty-two checks every implementation must pass, driven through a standard sandbox, so results don't depend on anyone's refund policy.</p><a href="/docs/conformance/">How conformance works</a></div>
         <div class="card"><h3>MCP server</h3><p>Nine tools for any MCP client. Accepting, countering and withdrawing are marked as consequential and wait for the user's go-ahead.</p><a href="/docs/mcp/">Set up the MCP server</a></div>
         <div class="card"><h3>For businesses</h3><p>Import the Go state machine, build from the JSON Schemas in any language, or put an adapter in front of your existing returns system.</p><a href="/docs/adopting/">Adopting ACRP</a></div>
         <div class="card"><h3>Works with ACP</h3><p>Written as a UCP capability and extension, and usable next to an ACP checkout without changes to it.</p><a href="/docs/acp-mapping/">Using ACRP with ACP</a></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <h2>Questions people ask.</h2>
+      <div class="cards">
+        <div class="card"><h3>What is ACRP?</h3><p>An open draft standard that lets a buyer's AI agent and a business resolve problems with a delivered order: the agent opens a case, the business offers a refund, replacement or store credit, and both settle it under shared rules with deadlines.</p></div>
+        <div class="card"><h3>How does it relate to UCP and ACP?</h3><p>ACRP is written as a Universal Commerce Protocol capability and extension, and can run next to an Agentic Commerce Protocol checkout. Those cover discovery and checkout; ACRP covers what happens after delivery.</p></div>
+        <div class="card"><h3>Does ACRP move money?</h3><p>No. A settlement points at the refund in the business's own payment provider, or at the replacement shipment.</p></div>
+        <div class="card"><h3>How does an AI agent use it?</h3><p>Through the REST binding, or the ACRP MCP server, which gives Claude or any MCP client nine tools to check orders and open, negotiate and settle cases. Agents can also read <a href="/llms.txt">llms.txt</a>.</p></div>
       </div>
     </div>
   </section>
@@ -126,7 +159,7 @@ go run ./cmd/refmerchant -sandbox -addr :8080</code></pre></div></div>
 </main>
 
 <footer class="foot">
-  <div class="wrap">ACRP is an open draft, licensed Apache 2.0. Not affiliated with UCP, ACP or their maintainers. Schemas: <a href="/2026-12-18/schemas/shopping/resolution.json">resolution.json</a> · <a href="/2026-12-18/schemas/shopping/substitution.json">substitution.json</a></div>
+  <div class="wrap">ACRP is an open draft, licensed Apache 2.0. Not affiliated with UCP, ACP or their maintainers. Schemas: <a href="/2026-12-18/schemas/shopping/resolution.json">resolution.json</a> · <a href="/2026-12-18/schemas/shopping/substitution.json">substitution.json</a> · For agents: <a href="/llms.txt">llms.txt</a></div>
 </footer>
 </body>
 </html>

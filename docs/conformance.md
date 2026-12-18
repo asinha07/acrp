@@ -33,6 +33,8 @@ Exit codes: 0 when nothing failed, 1 when a check failed, 2 when the suite could
 | `open` | A new case is `requested`, with one history event and `deadline_at` = created + `respond_minutes` | 5, 6 |
 | `unsupported-reason` | A reason outside the profile gets 422 `unsupported_reason` | 3 |
 | `outside-window` | An order past the window gets 422 `outside_window` | 3 |
+| `invalid-input` | The same line listed twice, or evidence with a malformed hash, gets 422 `invalid_input` | 5, 9, 11 |
+| `business-escalate` | The business can hand a case to a person, recorded with actor `business` | 5 |
 | `invalid-transition` | Accepting with no offer gets 409 `invalid_transition` and the case doesn't change | 5 |
 | `offer-accept-settle` | Offer, 409 `stale_offer` for an old id, accept, settle with a `test_` reference | 5, 7, 8 |
 | `amount-rules` | Partial refund of 0 or the full total, full refund under the total, a replacement with an amount and zero store credit all get 422 `invalid_amount` | 7 |

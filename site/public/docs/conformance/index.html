@@ -3,8 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Conformance · ACRP</title>
-<meta name="description" content="Conformance, part of ACRP, the Agentic Commerce Resolution Protocol.">
+<title>Conformance · ACRP, the Agentic Commerce Resolution Protocol</title>
+<meta name="description" content="22 checks every agentic commerce resolution implementation must pass: transitions, errors, deadlines, auth and signed webhooks.">
+<link rel="canonical" href="https://acrp.dev/docs/conformance/">
+<link rel="alternate" type="text/markdown" href="/docs/conformance.md">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="ACRP">
+<meta property="og:title" content="Conformance · ACRP">
+<meta property="og:description" content="22 checks every agentic commerce resolution implementation must pass: transitions, errors, deadlines, auth and signed webhooks.">
+<meta property="og:url" content="https://acrp.dev/docs/conformance/">
+<meta property="og:image" content="https://acrp.dev/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Conformance · ACRP">
+<meta name="twitter:description" content="22 checks every agentic commerce resolution implementation must pass: transitions, errors, deadlines, auth and signed webhooks.">
+<meta name="twitter:image" content="https://acrp.dev/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","about":["Agentic commerce","Returns and refunds","AI shopping agents","Universal Commerce Protocol"],"author":{"@type":"Person","name":"Aman Sinha","url":"https://github.com/asinha07"},"datePublished":"2026-12-18","description":"22 checks every agentic commerce resolution implementation must pass: transitions, errors, deadlines, auth and signed webhooks.","headline":"Conformance","inLanguage":"en","isBasedOn":"https://github.com/asinha07/acrp/blob/main/docs/conformance.md","isPartOf":{"@type":"WebSite","name":"ACRP","url":"https://acrp.dev/"},"license":"https://www.apache.org/licenses/LICENSE-2.0","mainEntityOfPage":"https://acrp.dev/docs/conformance/","url":"https://acrp.dev/docs/conformance/"}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -96,6 +109,16 @@ acrp-conform -only open,offer-expiry -json
 <td><code>outside-window</code></td>
 <td>An order past the window gets 422 <code>outside_window</code></td>
 <td>3</td>
+</tr>
+<tr>
+<td><code>invalid-input</code></td>
+<td>The same line listed twice, or evidence with a malformed hash, gets 422 <code>invalid_input</code></td>
+<td>5, 9, 11</td>
+</tr>
+<tr>
+<td><code>business-escalate</code></td>
+<td>The business can hand a case to a person, recorded with actor <code>business</code></td>
+<td>5</td>
 </tr>
 <tr>
 <td><code>invalid-transition</code></td>

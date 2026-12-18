@@ -3,8 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Adopting ACRP · ACRP</title>
-<meta name="description" content="Adopting ACRP, part of ACRP, the Agentic Commerce Resolution Protocol.">
+<title>Adopting ACRP · ACRP, the Agentic Commerce Resolution Protocol</title>
+<meta name="description" content="How businesses and AI agent builders adopt ACRP for post-purchase returns and refunds: endpoints, Go library, adapters and conformance.">
+<link rel="canonical" href="https://acrp.dev/docs/adopting/">
+<link rel="alternate" type="text/markdown" href="/docs/adopting.md">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="ACRP">
+<meta property="og:title" content="Adopting ACRP · ACRP">
+<meta property="og:description" content="How businesses and AI agent builders adopt ACRP for post-purchase returns and refunds: endpoints, Go library, adapters and conformance.">
+<meta property="og:url" content="https://acrp.dev/docs/adopting/">
+<meta property="og:image" content="https://acrp.dev/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Adopting ACRP · ACRP">
+<meta name="twitter:description" content="How businesses and AI agent builders adopt ACRP for post-purchase returns and refunds: endpoints, Go library, adapters and conformance.">
+<meta name="twitter:image" content="https://acrp.dev/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","about":["Agentic commerce","Returns and refunds","AI shopping agents","Universal Commerce Protocol"],"author":{"@type":"Person","name":"Aman Sinha","url":"https://github.com/asinha07"},"datePublished":"2026-12-18","description":"How businesses and AI agent builders adopt ACRP for post-purchase returns and refunds: endpoints, Go library, adapters and conformance.","headline":"Adopting ACRP","inLanguage":"en","isBasedOn":"https://github.com/asinha07/acrp/blob/main/docs/adopting.md","isPartOf":{"@type":"WebSite","name":"ACRP","url":"https://acrp.dev/"},"license":"https://www.apache.org/licenses/LICENSE-2.0","mainEntityOfPage":"https://acrp.dev/docs/adopting/","url":"https://acrp.dev/docs/adopting/"}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -82,7 +95,7 @@
 <pre><code>acrp-conform -base https://sandbox.yourstore.example \
   -webhook-listen :9099 -webhook-url https://your-tunnel.example/acrp
 </code></pre>
-<p>All 20 checks must pass. See <a href="/docs/conformance/"><code>conformance.md</code></a> for what each one tests.</p>
+<p>All 22 checks must pass. See <a href="/docs/conformance/"><code>conformance.md</code></a> for what each one tests.</p>
 <h3 id="5-go-live">5. Go live</h3>
 <p>Point your production profile at the real endpoints, drop the sandbox endpoints, and set <code>environment</code> to <code>production</code>.</p>
 <h2 id="for-a-buyers-agent">For a buyer's agent</h2>

@@ -38,7 +38,7 @@ acrp-conform -base https://sandbox.yourstore.example \
   -webhook-listen :9099 -webhook-url https://your-tunnel.example/acrp
 ```
 
-All 20 checks must pass. See [`conformance.md`](conformance.md) for what each one tests.
+All 22 checks must pass. See [`conformance.md`](conformance.md) for what each one tests.
 
 ### 5. Go live
 

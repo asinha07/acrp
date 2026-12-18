@@ -1,0 +1,23 @@
+name: Malformed cases are refused
+description: Listing the same line twice could claim more units than were ordered, and evidence must be verifiable later, so both are refused.
+steps:
+  - do: open
+    body:
+      order_id: ord_missing
+      reason_code: missing_item
+      lines: [{line_id: l2, quantity: 3}, {line_id: l2, quantity: 3}]
+    expect: {status: 422, code: invalid_input}
+  - do: open
+    body:
+      order_id: ord_damaged
+      reason_code: damaged
+      lines: [{line_id: l1, quantity: 1}]
+      evidence:
+        - {type: selfie, uri: "", sha256: ab}
+    expect: {status: 422, code: invalid_input}
+  - do: open
+    body:
+      order_id: ord_missing
+      reason_code: missing_item
+      lines: [{line_id: l2, quantity: 3}]
+    expect: {state: offered, offer.amount: 18000}

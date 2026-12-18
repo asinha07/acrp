@@ -24,7 +24,7 @@ A root capability, provisionally `dev.acrp.shopping.resolution` (working name AC
 1. A small state machine: `requested → offered → accepted → fulfilling → settled`, with `info_needed` and `countered` loops and terminal `rejected`, `withdrawn`, `expired`, `escalated_to_human`
 2. Reason codes the business declares in its profile (`missing_item`, `weight_short`, `damaged`, `late_delivery` and so on)
 3. Evidence objects with a hash, plus an optional reference to the AP2 mandate or other intent record behind the purchase
-4. Deadlines per state, with a missed deadline escalating to a human
+4. Deadlines per state: a missed business deadline escalates to a human, and a missed buyer deadline expires the case
 5. No money movement in the protocol itself; settlement only references the PSP refund or shipment
 
 There's a companion extension on cart, checkout and order for substitution tolerance: the user approves alternates, a price delta or a weight band up front, so grocery and perishable orders can be filled without a second approval round (https://acrp.dev/2026-12-18/specification/substitution/). I'll raise that separately if this one gets traction.

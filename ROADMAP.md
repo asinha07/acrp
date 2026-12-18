@@ -14,6 +14,7 @@ Progress is tracked in [GitHub issues](https://github.com/asinha07/acrp/issues).
 - MCP server with nine buyer tools
 - 21 end-to-end scenarios, CI on every push
 - Specs, schemas and guides published at [acrp.dev](https://acrp.dev)
+- Problem statement posted to UCP Discussions: [#1282](https://github.com/Universal-Commerce-Protocol/ucp/discussions/1282)
 
 ## 0.2: Align with UCP 2026-08-25 (target: January 2027)
 
@@ -24,7 +25,7 @@ UCP's 2026-08-25 order capability records post-purchase history as `adjustments`
 - [ ] Decide on scopes: use `dev.ucp.shopping.order:manage` for buyer actions, or keep ACRP's own scopes and explain why
 - [ ] Add cancellation before dispatch as a case type, since UCP's scope names it
 - [ ] Settle open question 1: a root capability, or an extension of `order`
-- [ ] Take in feedback from the UCP discussion
+- [ ] Take in feedback from [UCP discussion #1282](https://github.com/Universal-Commerce-Protocol/ucp/discussions/1282)
 
 ## 0.3: Test it against reality (target: February to March 2027)
 

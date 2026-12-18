@@ -48,6 +48,7 @@
 <li>MCP server with nine buyer tools</li>
 <li>21 end-to-end scenarios, CI on every push</li>
 <li>Specs, schemas and guides published at <a href="https://acrp.dev">acrp.dev</a></li>
+<li>Problem statement posted to UCP Discussions: <a href="https://github.com/Universal-Commerce-Protocol/ucp/discussions/1282">#1282</a></li>
 </ul>
 <h2 id="02-align-with-ucp-2026-08-25-target-january-2027">0.2: Align with UCP 2026-08-25 (target: January 2027)</h2>
 <p>UCP's 2026-08-25 order capability records post-purchase history as <code>adjustments</code> (refund, return, credit, price adjustment, dispute, cancellation) and reserves the <code>dev.ucp.shopping.order:manage</code> scope for cancellations and returns, but defines no operation that starts one. ACRP should fill that gap without duplicating what UCP now has.</p>
@@ -57,7 +58,7 @@
 <li><input disabled="" type="checkbox"> Decide on scopes: use <code>dev.ucp.shopping.order:manage</code> for buyer actions, or keep ACRP's own scopes and explain why</li>
 <li><input disabled="" type="checkbox"> Add cancellation before dispatch as a case type, since UCP's scope names it</li>
 <li><input disabled="" type="checkbox"> Settle open question 1: a root capability, or an extension of <code>order</code></li>
-<li><input disabled="" type="checkbox"> Take in feedback from the UCP discussion</li>
+<li><input disabled="" type="checkbox"> Take in feedback from <a href="https://github.com/Universal-Commerce-Protocol/ucp/discussions/1282">UCP discussion #1282</a></li>
 </ul>
 <h2 id="03-test-it-against-reality-target-february-to-march-2027">0.3: Test it against reality (target: February to March 2027)</h2>
 <ul>

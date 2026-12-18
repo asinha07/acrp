@@ -4,7 +4,7 @@
 
 Hi all,
 
-I run checkout, payments and CX engineering at a D2C food company in India, and I've been reading UCP with an eye on what happens after an agent places an order.
+I've been reading UCP with an eye on what happens after an agent places an order.
 
 Checkout, cart and catalog are well covered. After the order, as far as I can tell from the 2026-04-08 spec, `dev.ucp.shopping.order` gives the platform webhook events for lifecycle changes such as shipped, delivered and returned. The flow only runs one way: merchant to platform.
 

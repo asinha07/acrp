@@ -4,6 +4,16 @@
 
 ## Install
 
+`acrp-mcp` is listed in the [official MCP registry](https://registry.modelcontextprotocol.io) as `dev.acrp/acrp-mcp`, so clients that read the registry can install it by name.
+
+With Docker:
+
+```
+docker pull ghcr.io/asinha07/acrp-mcp:latest
+```
+
+With Go:
+
 ```
 go install github.com/asinha07/acrp/cmd/acrp-mcp@latest
 ```
@@ -34,6 +44,8 @@ For Claude Desktop, add this to `claude_desktop_config.json`, using the referenc
 ```
 
 Start the merchant first with `refmerchant -sandbox -addr :8080`.
+
+To run the container instead, use `"command": "docker"` with `"args": ["run", "-i", "--rm", "-e", "ACRP_MERCHANT_URL", "-e", "ACRP_TOKEN", "ghcr.io/asinha07/acrp-mcp:latest"]` and the same `env`. Inside a container `localhost` is the container itself, so for a sandbox on your own machine use `http://host.docker.internal:8080`.
 
 ## Tools
 

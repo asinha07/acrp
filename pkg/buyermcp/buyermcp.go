@@ -17,7 +17,7 @@ import (
 )
 
 // Version of the MCP server.
-const Version = "0.1.0"
+const Version = "0.1.1"
 
 const instructions = `These tools let you resolve problems with a delivered order on the user's behalf, using the merchant's ACRP endpoints.
 

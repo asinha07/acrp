@@ -51,6 +51,11 @@
     <h1>The MCP server</h1>
     <p><code>acrp-mcp</code> gives any MCP client, such as Claude Desktop, Claude Code or another agent, nine tools for resolving problems with a delivered order. It talks to one merchant on behalf of one buyer, over stdio.</p>
 <h2 id="install">Install</h2>
+<p><code>acrp-mcp</code> is listed in the <a href="https://registry.modelcontextprotocol.io">official MCP registry</a> as <code>dev.acrp/acrp-mcp</code>, so clients that read the registry can install it by name.</p>
+<p>With Docker:</p>
+<pre><code>docker pull ghcr.io/asinha07/acrp-mcp:latest
+</code></pre>
+<p>With Go:</p>
 <pre><code>go install github.com/asinha07/acrp/cmd/acrp-mcp@latest
 </code></pre>
 <p>Or build from this repo with <code>make build</code> and use <code>bin/acrp-mcp</code>.</p>
@@ -90,6 +95,7 @@
 }
 </code></pre>
 <p>Start the merchant first with <code>refmerchant -sandbox -addr :8080</code>.</p>
+<p>To run the container instead, use <code>&quot;command&quot;: &quot;docker&quot;</code> with <code>&quot;args&quot;: [&quot;run&quot;, &quot;-i&quot;, &quot;--rm&quot;, &quot;-e&quot;, &quot;ACRP_MERCHANT_URL&quot;, &quot;-e&quot;, &quot;ACRP_TOKEN&quot;, &quot;ghcr.io/asinha07/acrp-mcp:latest&quot;]</code> and the same <code>env</code>. Inside a container <code>localhost</code> is the container itself, so for a sandbox on your own machine use <code>http://host.docker.internal:8080</code>.</p>
 <h2 id="tools">Tools</h2>
 <table>
 <thead>

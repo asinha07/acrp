@@ -65,7 +65,7 @@ Or point Claude at it through MCP. See [`docs/mcp.md`](docs/mcp.md).
 ## Using it
 
 - **Businesses:** see [`docs/adopting.md`](docs/adopting.md). Declare the capability, serve the endpoints, plug in your decision policy, pass `acrp-conform`.
-- **Agent builders:** run `acrp-mcp`, or call the REST binding with `pkg/client`.
+- **Agent builders:** run `acrp-mcp` (in the MCP registry as `dev.acrp/acrp-mcp`, or `docker pull ghcr.io/asinha07/acrp-mcp`), or call the REST binding with `pkg/client`.
 - **ACP merchants:** see [`docs/acp-mapping.md`](docs/acp-mapping.md).
 
 ## Development

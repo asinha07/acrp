@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 (2026-12-18)
 
 ### Fixed
 
@@ -13,6 +13,8 @@
 - `escalate` as a sandbox `decide` action, since the spec lets the business escalate.
 - `refmerchant -signing-key` keeps the webhook signing key across restarts.
 - Conformance checks `invalid-input` and `business-escalate` (22 in all), and scenario 22.
+- `acrp-mcp` container image at `ghcr.io/asinha07/acrp-mcp`, built on each version tag.
+- `server.json` listing `acrp-mcp` in the official MCP registry as `dev.acrp/acrp-mcp`.
 
 ## 0.1.0 (draft, unreleased)
 

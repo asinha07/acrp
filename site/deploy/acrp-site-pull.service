@@ -6,3 +6,5 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 ExecStart=/usr/bin/git -C /opt/acrp-site pull --ff-only --quiet
+# Pick up nginx.conf changes; content changes need no reload.
+ExecStartPost=-/usr/bin/docker exec acrp-site nginx -s reload

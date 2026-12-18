@@ -1,0 +1,11 @@
+name: Missing item, one of three packs
+description: One egg pack of three didn't arrive. The merchant refunds that pack in full without asking for evidence.
+steps:
+  - do: open
+    body:
+      order_id: ord_missing
+      reason_code: missing_item
+      lines: [{line_id: l2, quantity: 1}]
+    expect: {state: offered, offer.outcome: refund_full, offer.amount: 6000}
+  - do: accept
+    expect: {state: settled, settlement.psp_reference: present}

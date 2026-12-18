@@ -1,0 +1,12 @@
+name: Evidence never sent
+description: The merchant asked for a reading and the buyer agent never sent one, so the case expires after 24 hours.
+steps:
+  - do: open
+    body:
+      order_id: ord_weight
+      reason_code: weight_short
+      lines: [{line_id: l1, quantity: 1}]
+    expect: {state: info_needed}
+  - do: advance
+    duration: 25h
+    expect: {state: expired}

@@ -1,0 +1,13 @@
+name: Buyer agent withdraws
+description: The buyer finds the missing pack in another bag and withdraws the case.
+steps:
+  - do: open
+    body:
+      order_id: ord_missing
+      reason_code: missing_item
+      lines: [{line_id: l2, quantity: 1}]
+    expect: {state: offered}
+  - do: withdraw
+    expect: {state: withdrawn}
+  - do: withdraw
+    expect: {status: 409, code: invalid_transition}

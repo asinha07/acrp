@@ -1,0 +1,16 @@
+name: Offer expires
+description: The buyer agent waits past the 12-hour offer window, so the case expires and a late accept is refused.
+steps:
+  - do: open
+    body:
+      order_id: ord_weight
+      reason_code: weight_short
+      lines: [{line_id: l1, quantity: 1}]
+      evidence:
+        - {type: weight_reading, uri: "https://cdn.merchant.example/e/scale.jpg", sha256: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08, captured_at: "2026-12-18T08:50:00Z", measurement: {value: 430, unit: g}}
+    expect: {state: offered}
+  - do: advance
+    duration: 13h
+    expect: {state: expired}
+  - do: accept
+    expect: {status: 422, code: offer_expired}

@@ -1,0 +1,20 @@
+name: Substitution outside tolerance, refunded
+description: The prawns were swapped for another brand the user never approved. The agent reads the substitution report and gets that line refunded in full.
+steps:
+  - do: get_order
+    order: ord_subst
+    expect:
+      substitution_report.lines.1.sku: prawn-250-farm
+      lines.1.substitution_tolerance.brand_lock: true
+  - do: open
+    body:
+      order_id: ord_subst
+      reason_code: substitution_out_of_tolerance
+      lines: [{line_id: l2, quantity: 1}]
+    expect:
+      state: offered
+      offer.outcome: refund_full
+      offer.amount: 35000
+      offer.lines.length: 1
+  - do: accept
+    expect: {state: settled, settlement.psp_reference: test_rfnd_res_1}

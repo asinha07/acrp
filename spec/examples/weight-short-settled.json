@@ -1,0 +1,94 @@
+{
+  "id": "res_01",
+  "order_id": "ord_123",
+  "state": "settled",
+  "reason_code": "weight_short",
+  "requested_outcome": "refund_partial",
+  "lines": [
+    {
+      "line_id": "l1",
+      "quantity": 1
+    }
+  ],
+  "currency": "INR",
+  "evidence": [
+    {
+      "type": "weight_reading",
+      "uri": "https://cdn.merchant.example/e/res_01/scale.jpg",
+      "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+      "captured_at": "2026-12-18T09:12:00Z",
+      "description": "Pack labelled 500 g weighs 430 g",
+      "measurement": {
+        "value": 430,
+        "unit": "g",
+        "declared_value": 500
+      }
+    }
+  ],
+  "offer": {
+    "offer_id": "off_2",
+    "outcome": "refund_partial",
+    "amount": 4200,
+    "lines": [
+      {
+        "line_id": "l1",
+        "quantity": 1
+      }
+    ],
+    "expires_at": "2026-12-18T21:00:00Z"
+  },
+  "counter_rounds": 1,
+  "settlement": {
+    "outcome": "refund_partial",
+    "amount": 4200,
+    "psp_reference": "rfnd_abc123",
+    "settled_at": "2026-12-18T10:05:00Z"
+  },
+  "created_at": "2026-12-18T09:15:00Z",
+  "updated_at": "2026-12-18T10:05:00Z",
+  "history": [
+    {
+      "action": "open",
+      "actor": "buyer_agent",
+      "from": "",
+      "to": "requested",
+      "at": "2026-12-18T09:15:00Z"
+    },
+    {
+      "action": "offer",
+      "actor": "business",
+      "from": "requested",
+      "to": "offered",
+      "at": "2026-12-18T09:30:00Z"
+    },
+    {
+      "action": "counter",
+      "actor": "buyer_agent",
+      "from": "offered",
+      "to": "countered",
+      "at": "2026-12-18T09:32:00Z",
+      "note": "14% under weight on a 30000 paise line"
+    },
+    {
+      "action": "offer",
+      "actor": "business",
+      "from": "countered",
+      "to": "offered",
+      "at": "2026-12-18T09:50:00Z"
+    },
+    {
+      "action": "accept",
+      "actor": "buyer_agent",
+      "from": "offered",
+      "to": "accepted",
+      "at": "2026-12-18T09:51:00Z"
+    },
+    {
+      "action": "settle",
+      "actor": "business",
+      "from": "accepted",
+      "to": "settled",
+      "at": "2026-12-18T10:05:00Z"
+    }
+  ]
+}

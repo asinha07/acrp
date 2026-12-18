@@ -1,0 +1,11 @@
+name: Late delivery, store credit
+description: The order arrived three hours after the slot ended, so the merchant offers 25% of the order as store credit.
+steps:
+  - do: open
+    body:
+      order_id: ord_late
+      reason_code: late_delivery
+      lines: [{line_id: l1, quantity: 2}]
+    expect: {state: offered, offer.outcome: store_credit, offer.amount: 10000}
+  - do: accept
+    expect: {state: settled, settlement.credit_reference: present}

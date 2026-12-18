@@ -1,0 +1,16 @@
+name: Buyer agent escalates to a person
+description: The buyer agent hands the case to a person on the merchant side, and agent actions stop.
+steps:
+  - do: open
+    body:
+      order_id: ord_damaged
+      reason_code: damaged
+      lines: [{line_id: l1, quantity: 1}]
+      evidence:
+        - {type: photo, uri: "https://cdn.merchant.example/e/torn-pack.jpg", sha256: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08, captured_at: "2026-12-18T08:58:00Z"}
+    expect: {state: offered}
+  - do: escalate
+    body: {note: "Customer wants to speak to someone about repeated damage"}
+    expect: {state: escalated_to_human}
+  - do: accept
+    expect: {status: 409, code: invalid_transition}

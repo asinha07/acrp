@@ -1,0 +1,21 @@
+name: Weight short, partial refund
+description: A 500 g pack weighs 430 g. The merchant refunds the 14% shortfall at once.
+steps:
+  - do: open
+    body:
+      order_id: ord_weight
+      reason_code: weight_short
+      requested_outcome: refund_partial
+      lines: [{line_id: l1, quantity: 1}]
+      evidence:
+        - {type: weight_reading, uri: "https://cdn.merchant.example/e/scale.jpg", sha256: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08, captured_at: "2026-12-18T08:50:00Z", measurement: {value: 430, unit: g, declared_value: 500}}
+    expect:
+      state: offered
+      offer.outcome: refund_partial
+      offer.amount: 4200
+  - do: accept
+    expect:
+      state: settled
+      settlement.amount: 4200
+      settlement.psp_reference: present
+      history.length: 4

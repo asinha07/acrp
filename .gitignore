@@ -1,0 +1,4 @@
+/bin/
+.refmerchant.pid
+*.test
+coverage.out

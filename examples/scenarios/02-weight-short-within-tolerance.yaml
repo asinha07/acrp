@@ -1,0 +1,14 @@
+name: Weight short, within tolerance
+description: A 500 g pack weighs 485 g, a 3% shortfall inside the 5% tolerance, so the case is rejected with a reason.
+steps:
+  - do: open
+    body:
+      order_id: ord_weight
+      reason_code: weight_short
+      lines: [{line_id: l1, quantity: 1}]
+      evidence:
+        - {type: weight_reading, uri: "https://cdn.merchant.example/e/scale.jpg", sha256: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08, captured_at: "2026-12-18T08:50:00Z", measurement: {value: 485, unit: g}}
+    expect:
+      state: rejected
+      note: present
+      offer: absent

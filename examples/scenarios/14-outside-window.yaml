@@ -1,0 +1,9 @@
+name: Outside the window
+description: The order was delivered three days ago, past the 48-hour window.
+steps:
+  - do: open
+    body:
+      order_id: ord_old
+      reason_code: missing_item
+      lines: [{line_id: l1, quantity: 1}]
+    expect: {status: 422, code: outside_window}

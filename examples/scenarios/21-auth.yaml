@@ -1,0 +1,26 @@
+name: Authentication and ownership
+description: No token is refused, a read-only token can't act, and another buyer's order looks like it doesn't exist.
+steps:
+  - do: open
+    token: ""
+    body: {order_id: ord_weight, reason_code: missing_item, lines: [{line_id: l1, quantity: 1}]}
+    expect: {status: 401, code: unauthenticated}
+  - do: open
+    token: test_readonly_alice
+    body: {order_id: ord_weight, reason_code: missing_item, lines: [{line_id: l1, quantity: 1}]}
+    expect: {status: 403, code: insufficient_scope}
+  - do: open
+    body: {order_id: ord_bob, reason_code: missing_item, lines: [{line_id: l1, quantity: 1}]}
+    expect: {status: 404, code: not_found}
+  - do: get_order
+    order: ord_bob
+    expect: {status: 404, code: not_found}
+  - do: open
+    body: {order_id: ord_missing, reason_code: missing_item, lines: [{line_id: l2, quantity: 1}]}
+    expect: {state: offered}
+  - do: get
+    token: test_buyer_bob
+    expect: {status: 404, code: not_found}
+  - do: get
+    token: test_readonly_alice
+    expect: {state: offered}

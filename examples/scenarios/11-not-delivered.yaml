@@ -1,0 +1,11 @@
+name: Not delivered
+description: The order never left the store, so the merchant refunds it in full.
+steps:
+  - do: open
+    body:
+      order_id: ord_undelivered
+      reason_code: not_delivered
+      lines: [{line_id: l1, quantity: 1}]
+    expect: {state: offered, offer.outcome: refund_full, offer.amount: 26000}
+  - do: accept
+    expect: {state: settled}

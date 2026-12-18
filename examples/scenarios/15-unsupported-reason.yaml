@@ -1,0 +1,9 @@
+name: Unsupported reason
+description: A perishables merchant doesn't take change-of-mind returns, and its profile leaves that reason out.
+steps:
+  - do: open
+    body:
+      order_id: ord_weight
+      reason_code: changed_mind
+      lines: [{line_id: l1, quantity: 1}]
+    expect: {status: 422, code: unsupported_reason}

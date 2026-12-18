@@ -1,0 +1,9 @@
+name: Substitution inside tolerance, rejected
+description: Chicken thigh in place of breast was an approved alternate within the price and weight limits, so the merchant declines.
+steps:
+  - do: open
+    body:
+      order_id: ord_subst
+      reason_code: substitution_out_of_tolerance
+      lines: [{line_id: l1, quantity: 1}]
+    expect: {state: rejected, note: present}

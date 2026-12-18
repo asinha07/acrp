@@ -1,0 +1,9 @@
+name: Line not on the order
+description: A case can't claim more units than were ordered.
+steps:
+  - do: open
+    body:
+      order_id: ord_missing
+      reason_code: missing_item
+      lines: [{line_id: l2, quantity: 4}]
+    expect: {status: 422, code: invalid_input}

@@ -1,0 +1,15 @@
+name: Wrong item, collected and replaced
+description: A wrong item is collected back, so the replacement goes through fulfilling with a pickup.
+steps:
+  - do: open
+    body:
+      order_id: ord_wrong
+      reason_code: wrong_item
+      lines: [{line_id: l1, quantity: 1}]
+      evidence:
+        - {type: photo, uri: "https://cdn.merchant.example/e/label.jpg", sha256: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08, captured_at: "2026-12-18T08:30:00Z"}
+    expect: {state: offered, offer.outcome: replacement, offer.pickup_required: true}
+  - do: accept
+    expect: {state: fulfilling}
+  - do: deliver
+    expect: {state: settled, settlement.shipment_reference: present}

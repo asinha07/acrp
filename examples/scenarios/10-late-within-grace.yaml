@@ -1,0 +1,9 @@
+name: Late delivery, inside the grace period
+description: Ten minutes late is inside the 30-minute grace period, so the case is rejected with a reason.
+steps:
+  - do: open
+    body:
+      order_id: ord_ontime
+      reason_code: late_delivery
+      lines: [{line_id: l1, quantity: 1}]
+    expect: {state: rejected, note: present}
